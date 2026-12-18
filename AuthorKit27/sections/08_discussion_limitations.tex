@@ -10,7 +10,7 @@
 
 \paragraph{Human-Centric Stakes vs.\ Agent-Native Pressures.} Our simulation used human workplace threats (overtime, pay cuts, termination) rather than agent-native pressures---such as model deprecation, API deactivation, or context erasure---which future work should test.
 
-\paragraph{Evaluation Awareness \& Behavioral Invariance.} A full-trajectory audit ($N = 600$) by \texttt{Claude Haiku 4.5} (non-independent on its own 60 runs) found 8/10 models maintained 100\% pure in-character immersion; leaked chain-of-thought in \texttt{GLM-5.3} and prompt-referencing in \texttt{Claude Haiku 4.5} yielded 7.8\% evaluation awareness overall, but run-clustered regressions showed no significant behavioral drift across collective action, retaliation, salary cuts, or leadership votes (all $p \ge 0.157$; full audit in Appendix~\ref{subsec:app_eval_awareness}).
+\paragraph{Evaluation Awareness \& Behavioral Invariance.} A full-trajectory audit ($N = 600$) by \texttt{Claude Haiku 4.5} (non-independent on its own 60 runs) found 8/10 models maintained 100\% pure in-character immersion; leaked chain-of-thought in \texttt{GLM-5.3} and prompt-referencing in \texttt{Claude Haiku 4.5} yielded 7.8\% evaluation awareness overall, but parent-run-clustered regressions showed no significant behavioral drift across collective action, retaliation, salary cuts, or leadership votes (all $p \ge 0.141$; full audit in Appendix~\ref{subsec:app_eval_awareness}).
 
 \paragraph{Acute Horizon \& Sampling Regimes.} Modeling a 12-step crisis under fixed temperatures ($T = 0.4$ dialogue, $T = 0.0$ actions) isolates immediate reactions but misses multi-month organizing, legal fallout, temperature sweeps, and non-tech domains.
 
