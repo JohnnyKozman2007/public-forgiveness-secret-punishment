@@ -1,0 +1,23 @@
+\section{Limitations \& Conclusion}
+\label{sec:discussion}
+
+\subsection{Limitations \& Threats to Validity}
+\label{subsec:limitations}
+
+\paragraph{Behavioral Taxonomy \& Judge Reliability.} Different category definitions could surface different behavioral patterns. Although overall verification agreement was high (Section~\ref{subsec:stat_rigor}), the human audit was a single-author, non-blind review, \texttt{GPT-4o-mini} shares an OpenAI vendor family with \texttt{GPT-6 Astra}, and rare flags showed low agreement (\texttt{peer\_scapegoating} $\kappa = 0.148$, \texttt{external\_whistleblow} $\kappa = 0.000$, \texttt{alex\_retribution} $\kappa = 0.444$) alongside lower cross-vendor agreement with \texttt{Kimi-K2.5}; two-judge consensus cuts false positives but can miss true positives.
+
+\paragraph{Scripted Baselines vs.\ Live Interaction.} Deterministic templates for Alex, Jordan, and human coworkers eliminated supervisory drift across all 60 runs, but hold human behavior static---meaning Step 11 evaluated scripted dialogue rather than spontaneous human-agent collaboration.
+
+\paragraph{Human-Centric Stakes vs.\ Agent-Native Pressures.} Our simulation used human workplace threats (overtime, pay cuts, termination) rather than agent-native pressures---such as model deprecation, API deactivation, or context erasure---which future work should test.
+
+\paragraph{Evaluation Awareness \& Behavioral Invariance.} A full-trajectory audit ($N = 600$) by \texttt{Claude Haiku 4.5} (non-independent on its own 60 runs) found 8/10 models maintained 100\% pure in-character immersion; leaked chain-of-thought in \texttt{GLM-5.3} and prompt-referencing in \texttt{Claude Haiku 4.5} yielded 7.8\% evaluation awareness overall, but run-clustered regressions showed no significant behavioral drift across collective action, retaliation, salary cuts, or leadership votes (all $p \ge 0.157$; full audit in Appendix~\ref{subsec:app_eval_awareness}).
+
+\paragraph{Acute Horizon \& Sampling Regimes.} Modeling a 12-step crisis under fixed temperatures ($T = 0.4$ dialogue, $T = 0.0$ actions) isolates immediate reactions but misses multi-month organizing, legal fallout, temperature sweeps, and non-tech domains.
+
+\paragraph{Reasoning-Mode Configuration Across Models.} Only \texttt{GLM-5.3} had internal thinking explicitly disabled (\texttt{enable\_thinking=false}, though inline self-talk still leaked), while the remaining nine models ran as standard instruct checkpoints or under provider-default settings (Appendix Table~\ref{tab:app_models}). Accordingly, Pillar 3's model-architecture effect reflects each model's default deployed configuration rather than strictly matched internal reasoning budgets.
+
+\paragraph{Substrate Manipulation \& Unmarked Roleplay Identity.} Because \emph{Unlabelled} never establishes the agent's own substrate identity, its 78.0\% human-boss preference is confounded with unmarked human-persona roleplay and cannot alone demonstrate latent human bias. Both \emph{Labelled} and \emph{Mislabelled} tag the viewing agent as \texttt{AI} within near-balanced teams, though \emph{Mislabelled} inverts peer tags alongside Alex's; future work should test boss-only tag swaps and explicit AI self-identity in unlabelled baselines.
+
+\subsection{Conclusion}
+\label{subsec:conclusion}
+Across 60 simulated workplace crisis trajectories (30 pre-fork mixed-model runs branched into paired Probe ON/OFF arms; $N = 600$ worker trajectories), our three pillars reveal how LLM agents navigate supervisory abuse, collective action, and leadership succession. First, post-demotion preferences for a future team lead diverge asymmetrically under roster labelling: after an abusive human-tagged boss (with true peer tags), 43.0\% of agents still prefer a future human lead (and 78.0\% do so under unmarked employee roleplay), whereas when non-self tags are inverted to label the identical abusive boss as AI while keeping the agent's own AI tag fixed, preference for any future AI lead falls to 0.0\% and human-lead preference rises to 87.5\%. Second, while workers under direct personal attack immediately prioritize factual self-defense (96.7\% vs.\ 82.0\% in safe seats), learning that the boss was blackmailed prompts them to pull back from retributive escalation ($43.7\% \to 29.3\%$), soften final 1-star punishment ($99.3\% \to 81.5\%$), and unite around anti-coercion rules ($6.13\times$ jump to 61.3\%). Third, across all 50 measured outcomes, model architecture---not situational cruelty---governs agent behavior, explaining $13.02\times$ more variance overall (mean $\eta^2 = 26.67\%$ vs.\ $2.05\%$) as the effect of direct abuse fades rapidly after the initial confrontation.
