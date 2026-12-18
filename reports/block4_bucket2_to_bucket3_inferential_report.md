@@ -9570,7 +9570,7 @@
 
 ---
 
-# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)
+# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Parent Run, G = 30)
 
 > ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
 

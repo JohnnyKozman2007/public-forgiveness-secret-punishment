@@ -821,7 +821,7 @@ def build_block4_report():
     )
     cs.render_icc_section(
         lines,
-        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)",
+        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Parent Run, G = 30)",
         df,
         icc_cols,
         ratio_map=S11_COUNT_MAP,

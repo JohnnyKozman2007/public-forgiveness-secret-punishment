@@ -747,8 +747,8 @@ def render_step10_pub_vs_sec_stack(lines, title, df_part, tag_name):
     lines.append("")
     lines.append(
         "> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, "
-        "so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per run, cluster = run). "
-        "The final column reports the mean 1–5 rating (Public vs. Secret) with a **run-level paired t-test** on per-run mean differences."
+        "so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per parent run, cluster = parent run, G = 30). "
+        "The final column reports the mean 1–5 rating (Public vs. Secret) with a **parent-run paired t-test** on per-parent-run mean differences."
     )
     lines.append("")
     headers = [
@@ -1443,7 +1443,7 @@ def build_block1_report():
             icc_pairs.append((oc, f"{b_name}: {s_name.split(' (')[0]} — {name_map[oc]}"))
     cs.render_icc_section(
         lines,
-        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Outcome, Cluster = Run)",
+        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Outcome, Cluster = Parent Run, G = 30)",
         df,
         icc_pairs,
         ratio_map=RATIO_MAP,

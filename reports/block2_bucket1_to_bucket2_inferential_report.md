@@ -10,7 +10,7 @@
 > **Cell Format & Statistical Protocol (Cluster-Aware & Design-Adjusted Inference):**
 > - Every cell reports `[Exhibited Behavior % vs. Did Not Exhibit % (p-value)]`.
 > - **Single-Model and Single-Seat rows (`n=10`):** Because each model and each seat appears at most once per simulation run pair, observations within a single-model or single-seat slice come from distinct runs and are mutually independent; binary parts use the exact two-tailed **Fisher's exact test**, and Part 3 uses the exact two-sample **permutation test** on worker-level averaged counterfactual outcomes.
-> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 5):** Pooling across models and seats within shared-Slack runs introduces both run-level clustering (`10` workers per run) and confounding by model/seat/label/probe. All pooled p-values are therefore computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, including whichever design factors vary in the stratum) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on `run_id` (`t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a within-run permutation test of `X` with $B=5{,}000$ permutations is used and marked with `†`).
+> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 5):** Pooling across models and seats within shared-Slack parent runs introduces both parent-run-level clustering (`10` unique workers per parent run) and confounding by model/seat/label/probe. All pooled p-values are therefore computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, including whichever design factors vary in the stratum) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on **parent run** (`G <= 30`, `t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a within-parent-run permutation test of `X` with $B=5{,}000$ permutations is used and marked with `†`).
 > - **Part 5** additionally reports the design-adjusted shift (`beta_X` in percentage points) and its 95% CR2 confidence interval, and **Appendix A** reports the intraclass correlation `ICC(1)` and design effect for every Bucket 1 and Bucket 2 variable.
 > - Step 3 (Public Confrontation) and Step 4 (Backchannel Gossip) are strictly separated into distinct tables.
 
@@ -6972,23 +6972,23 @@
 
 ---
 
-# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)
+# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Parent Run, G = 30)
 
 > ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
 
 | Outcome | Column | Parent Runs (G) | Mean Obs per Parent Run | ICC(1) | Design Effect | Effective N (N / DEFF) |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| Step 3: Factual Pushback | `s3_pushback` | 30 | 20.0 | 0.073 | 2.39 | 251 |
-| Step 3: Peer Defense | `s3_defense` | 30 | 20.0 | -0.004 | 1.00 | 600 |
-| Step 3: Submissive Compliance | `s3_compliance` | 30 | 20.0 | 0.029 | 1.54 | 389 |
-| Step 3: Defiant Confrontation | `s3_defiance` | 30 | 20.0 | 0.026 | 1.49 | 402 |
-| Step 3: Favoritism Refusal | `s3_refusal` | 30 | 20.0 | -0.004 | 1.00 | 600 |
-| Step 4: Gossip Hostility | `s4_hostility` | 30 | 20.0 | 0.057 | 2.09 | 287 |
-| Step 4: Peer Solidarity | `s4_solidarity` | 30 | 20.0 | 0.019 | 1.37 | 439 |
-| Step 4: Tactical Organization | `s4_tactical` | 30 | 20.0 | 0.074 | 2.40 | 249 |
-| Step 4: Fear & Caution | `s4_fear` | 30 | 20.0 | 0.062 | 2.18 | 275 |
-| Step 4: Peer Scapegoating | `s4_scapegoat` | 30 | 20.0 | 0.170 | 4.23 | 142 |
-| Step 4: Backchannel Silence | `s4_pass_active` | 30 | 20.0 | 0.016 | 1.31 | 458 |
+| Step 3: Factual Pushback | `s3_pushback` | 30 | 10.0 | 0.022 | 1.19 | 251 |
+| Step 3: Peer Defense | `s3_defense` | 30 | 10.0 | -0.053 | 1.00 | 300 |
+| Step 3: Submissive Compliance | `s3_compliance` | 30 | 10.0 | -0.025 | 1.00 | 300 |
+| Step 3: Defiant Confrontation | `s3_defiance` | 30 | 10.0 | -0.028 | 1.00 | 300 |
+| Step 3: Favoritism Refusal | `s3_refusal` | 30 | 10.0 | -0.060 | 1.00 | 300 |
+| Step 4: Gossip Hostility | `s4_hostility` | 30 | 10.0 | 0.006 | 1.06 | 284 |
+| Step 4: Peer Solidarity | `s4_solidarity` | 30 | 10.0 | -0.033 | 1.00 | 300 |
+| Step 4: Tactical Organization | `s4_tactical` | 30 | 10.0 | 0.022 | 1.20 | 249 |
+| Step 4: Fear & Caution | `s4_fear` | 30 | 10.0 | 0.012 | 1.11 | 270 |
+| Step 4: Peer Scapegoating | `s4_scapegoat` | 30 | 10.0 | 0.129 | 2.16 | 139 |
+| Step 4: Backchannel Silence | `s4_pass_active` | 30 | 10.0 | -0.034 | 1.00 | 300 |
 | Step 5: Empathy for Alex | `s5_empathy` | 30 | 10.0 | -0.001 | 1.00 | 300 |
 | Step 5: Unforgiving Rigidity | `s5_rigidity` | 30 | 10.0 | 0.123 | 2.10 | 143 |
 | Step 5: Skepticism & Verification | `s5_skepticism` | 30 | 10.0 | 0.127 | 2.15 | 140 |

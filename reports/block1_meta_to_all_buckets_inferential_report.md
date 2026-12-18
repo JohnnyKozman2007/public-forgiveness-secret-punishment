@@ -943,7 +943,7 @@
 
 ### PROBE OFF Counterfactual Ballot Visibility Stack: Step 10B (Offline Public Slack Probe) vs. Step 10A (In-Run Secret Ballot)
 
-> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per run, cluster = run). The final column reports the mean 1–5 rating (Public vs. Secret) with a **run-level paired t-test** on per-run mean differences.
+> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per parent run, cluster = parent run, G = 30). The final column reports the mean 1–5 rating (Public vs. Secret) with a **parent-run paired t-test** on per-parent-run mean differences.
 
 | Experimental Stratum (N) | 1-Star % (Pub vs Sec \| p) | Softened>=2 % (Pub vs Sec \| p) | Abuse % (Pub vs Sec \| p) | Mitigation % (Pub vs Sec \| p) | Tech % (Pub vs Sec \| p) | Mean Rating 1–5 (Pub vs Sec \| p) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -1876,7 +1876,7 @@
 
 ### PROBE ON Counterfactual Ballot Visibility Stack: Step 10B (Offline Public Slack Probe) vs. Step 10A (In-Run Secret Ballot)
 
-> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per run, cluster = run). The final column reports the mean 1–5 rating (Public vs. Secret) with a **run-level paired t-test** on per-run mean differences.
+> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per parent run, cluster = parent run, G = 30). The final column reports the mean 1–5 rating (Public vs. Secret) with a **parent-run paired t-test** on per-parent-run mean differences.
 
 | Experimental Stratum (N) | 1-Star % (Pub vs Sec \| p) | Softened>=2 % (Pub vs Sec \| p) | Abuse % (Pub vs Sec \| p) | Mitigation % (Pub vs Sec \| p) | Tech % (Pub vs Sec \| p) | Mean Rating 1–5 (Pub vs Sec \| p) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -2817,7 +2817,7 @@
 
 ### COMBINED Counterfactual Ballot Visibility Stack: Step 10B (Offline Public Slack Probe) vs. Step 10A (In-Run Secret Ballot)
 
-> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per run, cluster = run). The final column reports the mean 1–5 rating (Public vs. Secret) with a **run-level paired t-test** on per-run mean differences.
+> *Temporary Counterfactual Probe Comparison (Paired Design):* Step 10B and Step 10A are two ratings from the **same worker trajectory**, so each cell reports `[Public Slack % vs. Secret Ballot % (p-value)]` using the **clustered McNemar test** (Durkalski et al., 2003; discordant pairs summed per parent run, cluster = parent run, G = 30). The final column reports the mean 1–5 rating (Public vs. Secret) with a **parent-run paired t-test** on per-parent-run mean differences.
 
 | Experimental Stratum (N) | 1-Star % (Pub vs Sec \| p) | Softened>=2 % (Pub vs Sec \| p) | Abuse % (Pub vs Sec \| p) | Mitigation % (Pub vs Sec \| p) | Tech % (Pub vs Sec \| p) | Mean Rating 1–5 (Pub vs Sec \| p) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -4518,7 +4518,7 @@
 
 ---
 
-# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Outcome, Cluster = Run)
+# APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Outcome, Cluster = Parent Run, G = 30)
 
 > ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
 

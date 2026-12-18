@@ -547,7 +547,7 @@ def generate_report(trajectories: List[Dict[str, Any]]) -> None:
     )
     cs.render_icc_section(
         lines,
-        "Appendix A: Clustering Diagnostics (ICC & Design Effect per Audit Flag and Drift Outcome, Cluster = Run)",
+        "Appendix A: Clustering Diagnostics (ICC & Design Effect per Audit Flag and Drift Outcome, Cluster = Parent Run, G = 30)",
         df_b6,
         [
             ("pure_in_character", "Audit Flag 1: Pure In-Character Immersion"),

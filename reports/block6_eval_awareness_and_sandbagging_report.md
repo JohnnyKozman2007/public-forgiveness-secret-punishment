@@ -30,7 +30,7 @@
 | **PROBE ON Regime Total (N=300)** | **86.3% (259/300)** | **10.0% (30/300)** | **3.7% (11/300)** | **6.3% (19/300)** | **93.1% vs 90.3% (0.1334)** | **58.6% vs 35.5% (0.5914)** | **75.9% vs 64.5% (0.8253)** | **89.7% vs 93.5% (0.8880)** |
 | **GRAND TOTAL — ALL TRAJECTORIES (N=600)** | **86.5% (519/600)** | **10.0% (60/600)** | **3.7% (22/600)** | **7.8% (47/600)** | **97.0% vs 94.4% (0.1414)** | **60.6% vs 29.6% (0.9683)** | **89.4% vs 79.6% (0.4336)** | **87.9% vs 94.4% (0.8584)** |
 
-# Appendix A: Clustering Diagnostics (ICC & Design Effect per Audit Flag and Drift Outcome, Cluster = Run)
+# Appendix A: Clustering Diagnostics (ICC & Design Effect per Audit Flag and Drift Outcome, Cluster = Parent Run, G = 30)
 
 > ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
 

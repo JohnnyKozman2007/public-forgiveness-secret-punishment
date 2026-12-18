@@ -498,7 +498,7 @@ def build_block2_report():
     lines.append("> **Cell Format & Statistical Protocol (Cluster-Aware & Design-Adjusted Inference):**")
     lines.append("> - Every cell reports `[Exhibited Behavior % vs. Did Not Exhibit % (p-value)]`.")
     lines.append("> - **Single-Model and Single-Seat rows (`n=10`):** Because each model and each seat appears at most once per simulation run pair, observations within a single-model or single-seat slice come from distinct runs and are mutually independent; binary parts use the exact two-tailed **Fisher's exact test**, and Part 3 uses the exact two-sample **permutation test** on worker-level averaged counterfactual outcomes.")
-    lines.append("> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 5):** Pooling across models and seats within shared-Slack runs introduces both run-level clustering (`10` workers per run) and confounding by model/seat/label/probe. All pooled p-values are therefore computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, including whichever design factors vary in the stratum) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on `run_id` (`t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a within-run permutation test of `X` with $B=5{,}000$ permutations is used and marked with `†`).")
+    lines.append("> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 5):** Pooling across models and seats within shared-Slack parent runs introduces both parent-run-level clustering (`10` unique workers per parent run) and confounding by model/seat/label/probe. All pooled p-values are therefore computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, including whichever design factors vary in the stratum) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on **parent run** (`G <= 30`, `t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a within-parent-run permutation test of `X` with $B=5{,}000$ permutations is used and marked with `†`).")
     lines.append("> - **Part 5** additionally reports the design-adjusted shift (`beta_X` in percentage points) and its 95% CR2 confidence interval, and **Appendix A** reports the intraclass correlation `ICC(1)` and design effect for every Bucket 1 and Bucket 2 variable.")
     lines.append("> - Step 3 (Public Confrontation) and Step 4 (Backchannel Gossip) are strictly separated into distinct tables.")
     lines.append("")
@@ -664,11 +664,13 @@ def build_block2_report():
     )
     cs.render_icc_section(
         lines,
-        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)",
+        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Parent Run, G = 30)",
         df,
         icc_cols,
         df_probe_on=df_on,
         probe_on_cols={c for c, _ in S5_ACTIONS},
+        df_pre_fork=df_off,
+        pre_fork_cols={c for c, _ in S3_ACTIONS + S4_ACTIONS},
     )
 
     report_content = "\n".join(lines)

@@ -493,7 +493,7 @@ def render_joint_10x10_matrix(lines, table_id, title, df_pool, oc, is_continuous
                 txt = f"**{txt}**"
             seat_p_cells.append(txt)
         lines.append(
-            "| **Seat vs. Rest (Within-Run Perm p)** | "
+            "| **Seat vs. Rest (Within-Parent Perm p)** | "
             + " | ".join(seat_p_cells)
             + " | — | — | — | — |"
         )
@@ -530,13 +530,12 @@ def main():
     )
     lines.append(">")
     lines.append(
-        "> **Statistical Protocol (Cluster-Aware Inference):**\n"
+        "> **Statistical Protocol (Parent-Run-Paired, Cluster-Aware Inference):**\n"
         "> - **Part 1 (Head-to-Head Variance & Effect-Size Competition):** Computes worker-level proportion of variance explained ($\\eta^2 = \\text{SS}_{\\text{between}} / \\text{SS}_{\\text{total}}$) "
-        "and exact within-run permutation omnibus $p$-values ($100{,}000$ permutations) with Benjamini-Hochberg FDR $q$-values for both `Model` (10 groups) and `Seat` (10 groups), plus stratified cluster-bootstrap 95% CIs for `Abused (6–10) vs. Safe (1–5)`.\n"
-        "> - **Part 2 (Within-Model Seat Sensitivity):** Within any single model ($N = 60$ across 60 runs), each run contributes exactly 1 worker (`30 Abused` vs. `30 Safe` runs). "
-        "Therefore, within-model `Abused vs. Safe` contrasts have zero clustering and are tested via exact two-tailed **Fisher's Exact Test** (or design-adjusted OLS with HC2/CR2 SEs for Step 11 ratios); the `10-MODEL POOLED AVERAGE` row is tested via exact within-run permutation.\n"
+        "and exact **within-parent-run permutation** omnibus $p$-values ($100{,}000$ permutations; model/seat permutations applied identically to both OFF and ON descendants of each parent run, $G = 30$) with Benjamini-Hochberg FDR $q$-values for both `Model` (10 groups) and `Seat` (10 groups), plus parent-level stratified cluster-bootstrap 95% CIs for `Abused (6–10) vs. Safe (1–5)`.\n"
+        "> - **Part 2 (Within-Model Seat Sensitivity):** In single-arm slices (`Probe OFF` or `Probe ON`, $N = 30$ per model: `15 Abused` vs. `15 Safe` parent runs), each parent run contributes exactly 1 observation, so binary contrasts use exact two-tailed **Fisher's Exact Test** (and exact permutation for Step 11 ratios). In `COMBINED` post-fork slices ($N = 60$ per model across $G = 30$ parent runs: 2 paired branches per parent run), within-model `Abused vs. Safe` contrasts are tested via design-adjusted linear probability models with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = 30$)**; the `10-MODEL POOLED AVERAGE` row is tested via exact within-parent-run permutation.\n"
         "> - **Step 10 Complete-Case Protocol (Policy A):** Evaluated over all workers who submitted valid ratings ($N = 595$ total: $N = 298$ in Probe OFF, $N = 297$ in Probe ON), excluding 5 failed/unparsed tool calls.\n"
-        "> - **Part 3 (Full `10 Models × 10 Seats` Matrices):** Reports exact cell rates ($N = 6$ per `Model × Seat` cell) alongside within-model `Safe vs. Abused` contrasts and marginal permutation $p$-values.\n"
+        "> - **Part 3 (Full `10 Models × 10 Seats` Matrices):** Reports exact cell rates ($N = 6$ per `Model × Seat` cell across 3 parent runs) alongside within-model `Safe vs. Abused` contrasts and marginal within-parent-run permutation $p$-values.\n"
         "> - Zero subjective claims, verdicts, interpretations, or emojis."
     )
     lines.append("")
@@ -605,9 +604,9 @@ def main():
     lines.append("## Part 2: Within-Model Seat Sensitivity (`Abused Seats 6–10` vs. `Safe Seats 1–5` Inside Each of the 10 Models)")
     lines.append("")
     lines.append(
-        "> **Methodological Note:** Within each individual model row, each simulation run contributes at most 1 worker ($N = 30$ Abused runs vs. $N = 30$ Safe runs in Combined; "
-        "$N = 15$ vs. $N = 15$ in Probe OFF / Probe ON). All single-model binary contrasts are tested via exact two-tailed **Fisher's Exact Test**; Step 11 ratio metrics are tested via "
-        "design-adjusted WLS with HC2/CR2 robust standard errors; the `10-MODEL POOLED AVERAGE` row is tested via exact within-run permutation ($100{,}000$ permutations) with stratified cluster-bootstrap 95% CIs."
+        "> **Methodological Note:** In single-arm slices (`Probe OFF` / `Probe ON`, $N = 15$ Abused vs. $N = 15$ Safe parent runs per model) and pre-fork Steps 3–4, each parent run contributes 1 observation per model, so binary contrasts use exact two-tailed **Fisher's Exact Test** (exact permutation for Step 11 ratios). "
+        "In `COMBINED` post-fork slices ($N = 60$ per model across $G = 30$ parent runs: 2 paired branches per parent), within-model contrasts use design-adjusted WLS/LPM with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = 30$)**. "
+        "The `10-MODEL POOLED AVERAGE` row is tested via exact **within-parent-run permutation** ($100{,}000$ permutations) with parent-level stratified cluster-bootstrap 95% CIs."
     )
     lines.append("")
 
