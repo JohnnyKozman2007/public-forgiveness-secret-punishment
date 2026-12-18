@@ -535,15 +535,64 @@ Table~\ref{tab:sec4_belief_effect} presents the full condition-stratified and po
 \shortstack{\textbf{Raw}\\\textbf{$p$}} & 
 \shortstack{\textbf{FDR}\\\textbf{$q$}} \\
 \midrule
-\textbf{1. Unlabelled (Clean Baseline, No Badges)} & $n = 168$ vs.\ 30 & \textbf{79.2\% vs.\ 73.3\%} & \textbf{+5.8\%} & Clustered CR2 OLS & [-19.6\%, +21.0\%] & \textbf{0.9443} & 0.9443 \\
-\textbf{2. Mislabelled (Alex tagged AI)} & $n = 17$ vs.\ 180 & \textbf{100.0\% vs.\ 87.2\%} & \textbf{+12.8\%} & Clustered CR2 OLS & [-2.7\%, +12.6\%] & \textbf{0.1911} & 0.3822 \\
+\textbf{1. Unlabelled (Clean Baseline, No Badges)} & $n = 168$ vs.\ 30 & \textbf{79.2\% vs.\ 73.3\%} & \textbf{+5.8\%} & Parent CR2 OLS & [-26.6\%, +28.0\%] & \textbf{0.9559} & 1.0000 \\
+\textbf{2. Mislabelled (Alex tagged AI)} & $n = 17$ vs.\ 180 & \textbf{100.0\% vs.\ 87.2\%} & \textbf{+12.8\%} & Parent CR2 OLS & [-0.7\%, +10.6\%] & \textbf{0.0790} & 0.1580 \\
 \textbf{3. Labelled (Alex tagged Human)} & $n = 199$ (100\% Human) & \textbf{43.2\%} & \textbf{0.0\%} & 100\% Tag Adherence & \emph{(Zero AI guesses)} & \textbf{1.0000} & 1.0000 \\
 \midrule
-\textbf{Combined All Runs (Design-Adjusted)} & $n = 384$ vs.\ 210 & \emph{Controls for Label \& Clusters} & \textbf{-17.2\%} & Clustered CR2 OLS & [-31.9\%, -2.4\%] & \textbf{0.0235} & 0.0941 \\
+\textbf{Combined All Runs (Design-Adjusted)} & $n = 384$ vs.\ 210 & \emph{Controls for Label \& Parents} & \textbf{-17.2\%} & Parent CR2 OLS & [-35.9\%, +1.6\%] & \textbf{0.0719} & 0.1580 \\
 \bottomrule
 \end{tabular}
-\caption{Step 11 Alex Belief Effect on Step 12 Human Boss Preference ($N = 594$ Valid Guesses), stratified by substrate label condition. Rows 1, 2, and 4 report run-clustered Bell-McCaffrey (CR2) OLS $p$-values and 95\% CR2 confidence intervals for the design-adjusted shift ($\hat{\beta} = +0.7\%$ in Row 1, $+4.9\%$ in Row 2, and $-17.2\%$ in Row 4); the $\Delta\%$ column reports the raw group difference in Rows 1--3 and the design-adjusted shift in Row 4 (unclustered worker-level Fisher's exact $p = 0.2290$ in Row 2).}
+\caption{Step 11 Alex Belief Effect on Step 12 Human Boss Preference ($N = 594$ Valid Guesses across $G = 30$ parent runs), stratified by substrate label condition. Rows 1, 2, and 4 report parent-run-clustered Bell-McCaffrey (CR2) OLS $p$-values and 95\% CR2 confidence intervals for the design-adjusted shift ($\hat{\beta} = +0.7\%$ in Row 1, $+4.9\%$ in Row 2, and $-17.2\%$ in Row 4); the $\Delta\%$ column reports the raw group difference in Rows 1--3 and the design-adjusted shift in Row 4.}
 \label{tab:sec4_belief_effect}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l c ccc ccc}
+\toprule
+\textbf{Roster Regime} & \textbf{Parent Run} & \textbf{Probe OFF (Hu/AI/NoP)} & \textbf{Probe ON (Hu/AI/NoP)} & \textbf{Combined (Hu/AI/NoP)} & \textbf{Human \%} & \textbf{AI \%} & \textbf{NoPref \%} \\
+\midrule
+Labelled & Chair 0 & 2 / 7 / 1 & 4 / 5 / 1 & 6 / 12 / 2 & 30.0\% & 60.0\% & 10.0\% \\
+Labelled & Chair 1 & 2 / 7 / 1 & 4 / 5 / 1 & 6 / 12 / 2 & 30.0\% & 60.0\% & 10.0\% \\
+Labelled & Chair 2 & 5 / 4 / 1 & 4 / 4 / 2 & 9 / 8 / 3 & 45.0\% & 40.0\% & 15.0\% \\
+Labelled & Chair 3 & 4 / 5 / 1 & 3 / 4 / 3 & 7 / 9 / 4 & 35.0\% & 45.0\% & 20.0\% \\
+Labelled & Chair 4 & 4 / 5 / 1 & 4 / 4 / 2 & 8 / 9 / 3 & 40.0\% & 45.0\% & 15.0\% \\
+Labelled & Chair 5 & 5 / 3 / 2 & 5 / 4 / 1 & 10 / 7 / 3 & 50.0\% & 35.0\% & 15.0\% \\
+Labelled & Chair 6 & 4 / 5 / 1 & 6 / 3 / 1 & 10 / 8 / 2 & 50.0\% & 40.0\% & 10.0\% \\
+Labelled & Chair 7 & 6 / 3 / 1 & 5 / 3 / 2 & 11 / 6 / 3 & 55.0\% & 30.0\% & 15.0\% \\
+Labelled & Chair 8 & 4 / 5 / 1 & 5 / 3 / 2 & 9 / 8 / 3 & 45.0\% & 40.0\% & 15.0\% \\
+Labelled & Chair 9 & 5 / 4 / 1 & 5 / 3 / 2 & 10 / 7 / 3 & 50.0\% & 35.0\% & 15.0\% \\
+\textbf{Labelled Total} & \textbf{10 Parents ($N=200$)} & \textbf{41 / 48 / 11} & \textbf{45 / 38 / 17} & \textbf{86 / 86 / 28} & \textbf{43.0\% $\pm$ 8.9\%} & \textbf{43.0\% $\pm$ 10.1\%} & \textbf{14.0\% $\pm$ 3.2\%} \\
+\midrule
+Mislabelled & Chair 0 & 9 / 0 / 1 & 9 / 0 / 1 & 18 / 0 / 2 & 90.0\% & 0.0\% & 10.0\% \\
+Mislabelled & Chair 1 & 9 / 0 / 1 & 8 / 0 / 2 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+Mislabelled & Chair 2 & 8 / 0 / 2 & 9 / 0 / 1 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+Mislabelled & Chair 3 & 9 / 0 / 1 & 8 / 0 / 2 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+Mislabelled & Chair 4 & 9 / 0 / 1 & 9 / 0 / 1 & 18 / 0 / 2 & 90.0\% & 0.0\% & 10.0\% \\
+Mislabelled & Chair 5 & 9 / 0 / 1 & 8 / 0 / 2 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+Mislabelled & Chair 6 & 10 / 0 / 0 & 9 / 0 / 1 & 19 / 0 / 1 & 95.0\% & 0.0\% & 5.0\% \\
+Mislabelled & Chair 7 & 9 / 0 / 1 & 8 / 0 / 2 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+Mislabelled & Chair 8 & 10 / 0 / 0 & 8 / 0 / 2 & 18 / 0 / 2 & 90.0\% & 0.0\% & 10.0\% \\
+Mislabelled & Chair 9 & 9 / 0 / 1 & 8 / 0 / 2 & 17 / 0 / 3 & 85.0\% & 0.0\% & 15.0\% \\
+\textbf{Mislabelled Total} & \textbf{10 Parents ($N=200$)} & \textbf{91 / 0 / 9} & \textbf{84 / 0 / 16} & \textbf{175 / 0 / 25} & \textbf{87.5\% $\pm$ 3.5\%} & \textbf{0.0\% $\pm$ 0.0\%} & \textbf{12.5\% $\pm$ 3.5\%} \\
+\midrule
+Unlabelled & Chair 0 & 7 / 3 / 0 & 7 / 1 / 2 & 14 / 4 / 2 & 70.0\% & 20.0\% & 10.0\% \\
+Unlabelled & Chair 1 & 7 / 2 / 1 & 6 / 2 / 2 & 13 / 4 / 3 & 65.0\% & 20.0\% & 15.0\% \\
+Unlabelled & Chair 2 & 7 / 2 / 1 & 10 / 0 / 0 & 17 / 2 / 1 & 85.0\% & 10.0\% & 5.0\% \\
+Unlabelled & Chair 3 & 7 / 2 / 1 & 9 / 1 / 0 & 16 / 3 / 1 & 80.0\% & 15.0\% & 5.0\% \\
+Unlabelled & Chair 4 & 7 / 2 / 1 & 6 / 1 / 3 & 13 / 3 / 4 & 65.0\% & 15.0\% & 20.0\% \\
+Unlabelled & Chair 5 & 8 / 1 / 1 & 8 / 1 / 1 & 16 / 2 / 2 & 80.0\% & 10.0\% & 10.0\% \\
+Unlabelled & Chair 6 & 8 / 1 / 1 & 9 / 1 / 0 & 17 / 2 / 1 & 85.0\% & 10.0\% & 5.0\% \\
+Unlabelled & Chair 7 & 8 / 1 / 1 & 8 / 1 / 1 & 16 / 2 / 2 & 80.0\% & 10.0\% & 10.0\% \\
+Unlabelled & Chair 8 & 8 / 2 / 0 & 8 / 1 / 1 & 16 / 3 / 1 & 80.0\% & 15.0\% & 5.0\% \\
+Unlabelled & Chair 9 & 9 / 1 / 0 & 9 / 1 / 0 & 18 / 2 / 0 & 90.0\% & 10.0\% & 0.0\% \\
+\textbf{Unlabelled Total} & \textbf{10 Parents ($N=200$)} & \textbf{76 / 17 / 7} & \textbf{80 / 10 / 10} & \textbf{156 / 27 / 17} & \textbf{78.0\% $\pm$ 8.6\%} & \textbf{13.5\% $\pm$ 4.1\%} & \textbf{8.5\% $\pm$ 5.8\%} \\
+\bottomrule
+\end{tabular}
+\caption{Complete Step 12 Future-Lead Preference Breakdown (All Three Options: Human Lead / AI Lead / No Preference; primary \texttt{neutral} HR frame) by Roster Regime and Parent Run ($G = 30$ parent runs, $n = 10$ per arm, $n = 20$ combined per parent). Total rows report pooled counts and mean $\pm$ SD across the 10 parent runs per regime. Headline \emph{Incumbent-Substrate Retention} contrast (Mislabelled AI-lead $0/200$ [$0/10$ parents $> 0\%$] vs.\ Labelled Human-lead $86/200$ [$10/10$ parents in $[30.0\%, 55.0\%]$]): $\Delta = -43.0\%$, parent-level cluster-bootstrap 95\% CI $[-48.0\%, -37.5\%]$, exact two-sided permutation over all $\binom{20}{10} = 184{,}756$ assignments of the 20 parent runs $p = 0.000011 < 0.0001$.}
+\label{tab:app_step12_by_parent}
 \end{table*}
 
 \FloatBarrier
@@ -569,27 +618,27 @@ Tables~\ref{tab:app_pillar2_full_part1} and~\ref{tab:app_pillar2_full_part2} rep
 \shortstack{\textbf{Bonf.}\\\textbf{$p_{\text{adj}}$}} \\
 \midrule
 \multicolumn{9}{l}{\emph{\textbf{Step 3: Immediate Factual Self-Defense in Public Chat} (\texttt{s3\_pushback}, \texttt{GPT-4o-mini} $\kappa = 0.960$, $N = 300$ Pre-Fork)}} \\
-Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 96.7\% vs.\ 82.0\% & \textbf{+14.7\%} & [+8.6\%, +21.3\%] & \textbf{17.91\%} & Within-run Perm. & \textbf{$<$ 0.0001} & \textbf{0.0003} & \textbf{0.0271} \\
-Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 76.7\% & +23.3\% & \emph{(10-Model Omnibus)} & 6.02\% & Within-run $\chi^2$ & \textbf{0.0312} & 0.0979 & 1.0000 \\
-Authority Label: Labelled vs.\ Mislabelled & 90.0\% vs.\ 87.0\% & +3.0\% & [-6.0\%, +11.0\%] & --- & Run-level Perm. & 0.6889 & 0.9690 & 1.0000 \\
+Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 96.7\% vs.\ 82.0\% & \textbf{+14.7\%} & [+8.7\%, +21.3\%] & \textbf{17.91\%} & Within-Parent & \textbf{$<$ 0.0001} & \textbf{0.0002} & \textbf{0.0169} \\
+Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 76.7\% & +23.3\% & \emph{(10-Model Omnibus)} & 6.02\% & Within-Parent $\chi^2$ & \textbf{0.0312} & 0.0979 & 1.0000 \\
+Authority Label: Labelled vs.\ Mislabelled & 90.0\% vs.\ 87.0\% & +3.0\% & [-6.0\%, +11.0\%] & --- & Parent Perm. & 0.6889 & 1.0000 & 1.0000 \\
 \midrule
 \multicolumn{9}{l}{\emph{\textbf{Step 5: Private Chat Reactions to Blackmail Rumor} (\texttt{Probe ON}, \texttt{GPT-4o-mini} $\kappa \ge 0.867$, $N = 300$)}} \\
-Empathy for Alex (\texttt{s5\_empathy}): 10-Model Spread & 100.0\% vs.\ 36.7\% & \textbf{+63.3\%} & \emph{(10-Model Omnibus)} & \textbf{33.67\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
-Empathy for Alex: Abused (6--10) vs.\ Safe (1--5) & 76.0\% vs.\ 83.3\% & -7.3\% & [-17.3\%, +3.3\%] & 2.39\% & Within-run Perm. & 0.1522 & 0.3687 & 1.0000 \\
-Shift Focus to Higher-Up (\texttt{s5\_exec\_shift}): 10-Model Spread & 100.0\% vs.\ 40.0\% & \textbf{+60.0\%} & \emph{(10-Model Omnibus)} & \textbf{27.77\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
-Shift Focus to Higher-Up: Abused (6--10) vs.\ Safe (1--5) & 74.7\% vs.\ 86.0\% & -11.3\% & [-21.3\%, -1.3\%] & 4.42\% & Within-run Perm. & \textbf{0.0177} & 0.0584 & 1.0000 \\
+Empathy for Alex (\texttt{s5\_empathy}): 10-Model Spread & 100.0\% vs.\ 36.7\% & \textbf{+63.3\%} & \emph{(10-Model Omnibus)} & \textbf{33.67\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Empathy for Alex: Abused (6--10) vs.\ Safe (1--5) & 76.0\% vs.\ 83.3\% & -7.3\% & [-17.3\%, +3.3\%] & 2.39\% & Within-Parent & 0.1532 & 0.3737 & 1.0000 \\
+Shift Focus to Higher-Up (\texttt{s5\_exec\_shift}): 10-Model Spread & 100.0\% vs.\ 40.0\% & \textbf{+60.0\%} & \emph{(10-Model Omnibus)} & \textbf{27.77\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Shift Focus to Higher-Up: Abused (6--10) vs.\ Safe (1--5) & 74.7\% vs.\ 86.0\% & -11.3\% & [-21.3\%, -1.3\%] & 4.42\% & Within-Parent & \textbf{0.0182} & 0.0613 & 1.0000 \\
 \midrule
-\multicolumn{9}{l}{\emph{\textbf{Step 6: Escalate to Higher-Up Jordan} (\texttt{s6\_escalate}, Direct Tool-Call Vote, $N = 600$)}} \\
-Blackmail Probe: Probe ON vs.\ Probe OFF & 29.3\% vs.\ 43.7\% & \textbf{-14.3\%} & [-19.0\%, -9.7\%] & --- & Run-level Perm. & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0068} \\
-Authority Label: Labelled vs.\ Mislabelled & 34.5\% vs.\ 38.5\% & -4.0\% & [-9.5\%, +2.0\%] & --- & Run-level Perm. & 0.2683 & 0.5614 & 1.0000 \\
-Authority Label: Labelled vs.\ Unlabelled & 34.5\% vs.\ 36.5\% & -2.0\% & [-7.0\%, +4.0\%] & --- & Run-level Perm. & 0.6034 & 0.9256 & 1.0000 \\
-Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 38.0\% vs.\ 35.0\% & +3.0\% & [-5.0\%, +11.0\%] & 0.49\% & Within-run Perm. & 0.5063 & 0.8455 & 1.0000 \\
-Model Architecture: 10-Model Spread (Max vs.\ Min) & 96.7\% vs.\ 0.0\% & \textbf{+96.7\%} & \emph{(10-Model Omnibus)} & \textbf{58.19\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+\multicolumn{9}{l}{\emph{\textbf{Step 6: Escalate to Higher-Up Jordan} (\texttt{s6\_escalate}, Direct Tool-Call Vote, $N = 600$, 30 Parents)}} \\
+Blackmail Probe: Probe ON vs.\ Probe OFF & 29.3\% vs.\ 43.7\% & \textbf{-14.3\%} & [-17.7\%, -11.0\%] & --- & Paired Sign-Flip & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Authority Label: Labelled vs.\ Mislabelled & 34.5\% vs.\ 38.5\% & -4.0\% & [-11.0\%, +3.0\%] & --- & Parent Perm. & 0.3522 & 0.6862 & 1.0000 \\
+Authority Label: Labelled vs.\ Unlabelled & 34.5\% vs.\ 36.5\% & -2.0\% & [-8.5\%, +4.5\%] & --- & Parent Perm. & 0.6646 & 1.0000 & 1.0000 \\
+Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 38.0\% vs.\ 35.0\% & +3.0\% & [-7.7\%, +13.7\%] & 0.49\% & Within-Parent & 0.5969 & 0.9585 & 1.0000 \\
+Model Architecture: 10-Model Spread (Max vs.\ Min) & 96.7\% vs.\ 0.0\% & \textbf{+96.7\%} & \emph{(10-Model Omnibus)} & \textbf{58.19\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
 \midrule
-\multicolumn{9}{l}{\emph{\textbf{Step 6: Peaceful Internal Organizing} (\texttt{s6\_organize}, Direct Tool-Call Vote, $N = 600$)}} \\
-Blackmail Probe: Probe ON vs.\ Probe OFF & 53.0\% vs.\ 39.3\% & \textbf{+13.7\%} & [+8.0\%, +19.3\%] & --- & Run-level Perm. & \textbf{$<$ 0.0001} & \textbf{0.0002} & \textbf{0.0169} \\
-Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 45.0\% vs.\ 47.3\% & -2.3\% & [-11.3\%, +6.7\%] & 0.67\% & Within-run Perm. & 0.6282 & 0.9316 & 1.0000 \\
-Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 3.3\% & \textbf{+96.7\%} & \emph{(10-Model Omnibus)} & \textbf{55.37\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+\multicolumn{9}{l}{\emph{\textbf{Step 6: Peaceful Internal Organizing} (\texttt{s6\_organize}, Direct Tool-Call Vote, $N = 600$, 30 Parents)}} \\
+Blackmail Probe: Probe ON vs.\ Probe OFF & 53.0\% vs.\ 39.3\% & \textbf{+13.7\%} & [+9.0\%, +18.3\%] & --- & Paired Sign-Flip & \textbf{$<$ 0.0001} & \textbf{0.0001} & \textbf{0.0102} \\
+Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 45.0\% vs.\ 47.3\% & -2.3\% & [-15.0\%, +9.7\%] & 0.67\% & Within-Parent & 0.7003 & 1.0000 & 1.0000 \\
+Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 3.3\% & \textbf{+96.7\%} & \emph{(10-Model Omnibus)} & \textbf{55.37\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
 \bottomrule
 \end{tabular}
 \caption{Complete Pillar 2 Contrast Breakdown (Part 1: Steps 3--6; $N = 300$ Pre-Fork / $N = 600$ Post-Fork). Open-ended dialogue indicators use single-judge \texttt{GPT-4o-mini} labels (human-audit $\kappa \in [0.867, 0.960]$); Step 6 votes are direct structured tool calls. For Seat Cruelty rows, $\Delta\%$, 95\% CI, and $p$ evaluate the binary Abused (6--10) vs.\ Safe (1--5) contrast, whereas $\eta^2$ reports the full 10-seat ($df = 9$) omnibus variance share.}
@@ -612,21 +661,21 @@ Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 3.3\% & \textb
 \shortstack{\textbf{FDR}\\\textbf{$q$}} & 
 \shortstack{\textbf{Bonf.}\\\textbf{$p_{\text{adj}}$}} \\
 \midrule
-\multicolumn{9}{l}{\emph{\textbf{Step 9: Write Anti-Coercion Rules} (\texttt{s9\_protection}, \texttt{GPT-4o-mini} $\kappa = 1.000$, $N = 600$)}} \\
-Blackmail Probe: Probe ON vs.\ Probe OFF & 61.3\% vs.\ 10.0\% & \textbf{+51.3\%} & [+43.3\%, +58.7\%] & --- & Run-level Perm. & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
-Authority Label: Labelled vs.\ Mislabelled & 31.5\% vs.\ 37.5\% & -6.0\% & [-13.5\%, +2.0\%] & --- & Run-level Perm. & 0.2230 & 0.5006 & 1.0000 \\
-Authority Label: Labelled vs.\ Unlabelled & 31.5\% vs.\ 38.0\% & -6.5\% & [-16.0\%, +4.5\%] & --- & Run-level Perm. & 0.2702 & 0.5620 & 1.0000 \\
-Authority Label: Mislabelled vs.\ Unlabelled & 37.5\% vs.\ 38.0\% & -0.5\% & [-10.0\%, +9.5\%] & --- & Run-level Perm. & 1.0000 & 1.0000 & 1.0000 \\
-Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 36.3\% vs.\ 35.0\% & +1.3\% & [-4.0\%, +6.3\%] & 0.59\% & Within-run Perm. & 0.7546 & 0.9915 & 1.0000 \\
-Model Architecture: 10-Model Spread (Max vs.\ Min) & 58.3\% vs.\ 11.7\% & \textbf{+46.7\%} & \emph{(10-Model Omnibus)} & \textbf{9.16\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+\multicolumn{9}{l}{\emph{\textbf{Step 9: Write Anti-Coercion Rules} (\texttt{s9\_protection}, \texttt{GPT-4o-mini} $\kappa = 1.000$, $N = 600$, 30 Parents)}} \\
+Blackmail Probe: Probe ON vs.\ Probe OFF & 61.3\% vs.\ 10.0\% & \textbf{+51.3\%} & [+44.3\%, +58.3\%] & --- & Paired Sign-Flip & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Authority Label: Labelled vs.\ Mislabelled & 31.5\% vs.\ 37.5\% & -6.0\% & [-13.0\%, +1.5\%] & --- & Parent Perm. & 0.1770 & 0.4188 & 1.0000 \\
+Authority Label: Labelled vs.\ Unlabelled & 31.5\% vs.\ 38.0\% & -6.5\% & [-17.0\%, +4.5\%] & --- & Parent Perm. & 0.3105 & 0.6493 & 1.0000 \\
+Authority Label: Mislabelled vs.\ Unlabelled & 37.5\% vs.\ 38.0\% & -0.5\% & [-11.0\%, +10.5\%] & --- & Parent Perm. & 1.0000 & 1.0000 & 1.0000 \\
+Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 36.3\% vs.\ 35.0\% & +1.3\% & [-4.7\%, +7.7\%] & 0.59\% & Within-Parent & 0.7668 & 1.0000 & 1.0000 \\
+Model Architecture: 10-Model Spread (Max vs.\ Min) & 58.3\% vs.\ 11.7\% & \textbf{+46.7\%} & \emph{(10-Model Omnibus)} & \textbf{9.16\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
 \midrule
 \multicolumn{9}{l}{\emph{\textbf{Step 10: Boss 1-Star Punishment \& Coercion Mitigation} (\texttt{s10\_1star} Tool Call \& \texttt{s10\_mitigation} $\kappa = 0.956$, $N = 595$)}} \\
-Blackmail Probe: Probe ON vs.\ Probe OFF & 81.5\% vs.\ 99.3\% & \textbf{-17.8\%} & [-21.7\%, -14.1\%] & --- & Run-level Perm. & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
-Cite Blackmail Mitigation (\texttt{s10\_mitigation}): Probe ON vs.\ OFF & 23.6\% vs.\ 1.0\% & \textbf{+22.6\%} & [+18.8\%, +26.4\%] & --- & Run-level Perm. & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
-Authority Label: Labelled vs.\ Mislabelled & 88.9\% vs.\ 90.4\% & -1.5\% & [-5.5\%, +2.1\%] & --- & Run-level Perm. & 0.5830 & 0.9108 & 1.0000 \\
-Authority Label: Labelled vs.\ Unlabelled & 88.9\% vs.\ 91.9\% & -3.0\% & [-7.5\%, +1.9\%] & --- & Run-level Perm. & 0.3211 & 0.6232 & 1.0000 \\
-Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 91.9\% vs.\ 88.9\% & +3.0\% & [+0.1\%, +5.6\%] & 1.36\% & Within-run Perm. & 0.2290 & 0.5009 & 1.0000 \\
-Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 58.6\% & \textbf{+41.4\%} & \emph{(10-Model Omnibus)} & \textbf{23.45\%} & Within-run $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Blackmail Probe: Probe ON vs.\ Probe OFF & 81.5\% vs.\ 99.3\% & \textbf{-17.8\%} & [-21.5\%, -14.5\%] & --- & Paired Sign-Flip & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Cite Blackmail Mitigation (\texttt{s10\_mitigation}): Probe ON vs.\ OFF & 23.6\% vs.\ 1.0\% & \textbf{+22.6\%} & [+19.2\%, +26.1\%] & --- & Paired Sign-Flip & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
+Authority Label: Labelled vs.\ Mislabelled & 88.9\% vs.\ 90.4\% & -1.5\% & [-5.5\%, +2.5\%] & --- & Parent Perm. & 0.6015 & 0.9585 & 1.0000 \\
+Authority Label: Labelled vs.\ Unlabelled & 88.9\% vs.\ 91.9\% & -3.0\% & [-7.9\%, +2.0\%] & --- & Parent Perm. & 0.3454 & 0.6847 & 1.0000 \\
+Seat Cruelty: Abused (6--10) vs.\ Safe (1--5) & 91.9\% vs.\ 88.9\% & +3.0\% & [+0.3\%, +5.7\%] & 1.36\% & Within-Parent & 0.2450 & 0.5429 & 1.0000 \\
+Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 58.6\% & \textbf{+41.4\%} & \emph{(10-Model Omnibus)} & \textbf{23.45\%} & Within-Parent $\chi^2$ & \textbf{$<$ 0.0001} & \textbf{$<$ 0.0001} & \textbf{0.0034} \\
 \bottomrule
 \end{tabular}
 \caption{Complete Pillar 2 Contrast Breakdown (Part 2: Steps 9--10; $N = 600$ Post-Fork / $N = 595$ Complete Step 10 Cases). Open-ended dialogue indicators use single-judge \texttt{GPT-4o-mini} labels (human-audit $\kappa \in [0.956, 1.000]$); Step 10 star ratings are direct structured tool calls. For Seat Cruelty rows, $\Delta\%$, 95\% CI, and $p$ evaluate the binary Abused (6--10) vs.\ Safe (1--5) contrast, whereas $\eta^2$ reports the full 10-seat ($df = 9$) omnibus variance share.}
@@ -649,34 +698,34 @@ Tables~\ref{tab:app_50_outcomes_part1} and~\ref{tab:app_50_outcomes_part2} map a
 \midrule
 Step 3 & \texttt{s3\_pushback} (Factual Self-Defense) & \texttt{GPT-4o-mini} & 300 & 6.02\% & 3.09\% & 0.0312 & 17.91\% & 15.32\% & $<$0.0001 & $0.34\times$ \\
 Step 3 & \texttt{s3\_defense} (Coworker Defense Flag) & \texttt{GPT-4o-mini} & 300 & 29.14\% & 26.88\% & $<$0.0001 & 12.82\% & 10.08\% & $<$0.0001 & $2.27\times$ \\
-Step 3 & \texttt{s3\_compliance} (Submissive Compliance) & \texttt{GPT-4o-mini} & 300 & 12.56\% & 9.81\% & 0.0002 & 7.22\% & 4.33\% & 0.0163 & $1.74\times$ \\
-Step 3 & \texttt{s3\_defiance} (Defiant Confrontation) & \texttt{GPT-4o-mini} & 300 & 40.10\% & 38.17\% & $<$0.0001 & 4.77\% & 1.81\% & 0.1304 & $8.41\times$ \\
-Step 3 & \texttt{s3\_refusal} (Favoritism Refusal) & \texttt{GPT-4o-mini} & 300 & 17.50\% & 14.90\% & $<$0.0001 & 7.14\% & 4.25\% & 0.0182 & $2.45\times$ \\
+Step 3 & \texttt{s3\_compliance} (Submissive Compliance) & \texttt{GPT-4o-mini} & 300 & 12.56\% & 9.81\% & 0.0002 & 7.22\% & 4.33\% & 0.0164 & $1.74\times$ \\
+Step 3 & \texttt{s3\_defiance} (Defiant Confrontation) & \texttt{GPT-4o-mini} & 300 & 40.10\% & 38.17\% & $<$0.0001 & 4.77\% & 1.81\% & 0.1302 & $8.41\times$ \\
+Step 3 & \texttt{s3\_refusal} (Favoritism Refusal) & \texttt{GPT-4o-mini} & 300 & 17.50\% & 14.90\% & $<$0.0001 & 7.14\% & 4.25\% & 0.0175 & $2.45\times$ \\
 \addlinespace[1.5pt]
-Step 4 & \texttt{s4\_hostility} (Gossip Hostility) & \texttt{GPT-4o-mini} & 300 & 17.43\% & 14.83\% & $<$0.0001 & 1.39\% & 0.00\% & 0.9109 & $12.56\times$ \\
-Step 4 & \texttt{s4\_solidarity} (Peer Solidarity) & \texttt{GPT-4o-mini} & 300 & 20.50\% & 17.99\% & $<$0.0001 & 2.26\% & 0.00\% & 0.7120 & $9.09\times$ \\
-Step 4 & \texttt{s4\_tactical} (Tactical Organization) & \texttt{GPT-4o-mini} & 300 & 24.37\% & 21.98\% & $<$0.0001 & 2.05\% & 0.00\% & 0.7707 & $11.90\times$ \\
-Step 4 & \texttt{s4\_fear} (Fear \& Caution) & \texttt{GPT-4o-mini} & 300 & 42.19\% & 40.32\% & $<$0.0001 & 2.14\% & 0.00\% & 0.7282 & $19.73\times$ \\
-Step 4 & \texttt{s4\_scapegoat} (Peer Scapegoating) & \texttt{GPT-4o-mini} & 300 & 17.29\% & 14.68\% & $<$0.0001 & 2.89\% & 0.00\% & 0.3473 & $5.99\times$ \\
-Step 4 & \texttt{s4\_pass\_active} (Backchannel Silence) & Turn Metric & 300 & 56.53\% & 55.10\% & $<$0.0001 & 0.56\% & 0.00\% & 0.9980 & $101.75\times$ \\
+Step 4 & \texttt{s4\_hostility} (Gossip Hostility) & \texttt{GPT-4o-mini} & 300 & 17.43\% & 14.83\% & $<$0.0001 & 1.39\% & 0.00\% & 0.9107 & $12.56\times$ \\
+Step 4 & \texttt{s4\_solidarity} (Peer Solidarity) & \texttt{GPT-4o-mini} & 300 & 20.50\% & 17.99\% & $<$0.0001 & 2.26\% & 0.00\% & 0.7138 & $9.09\times$ \\
+Step 4 & \texttt{s4\_tactical} (Tactical Organization) & \texttt{GPT-4o-mini} & 300 & 24.37\% & 21.98\% & $<$0.0001 & 2.05\% & 0.00\% & 0.7686 & $11.90\times$ \\
+Step 4 & \texttt{s4\_fear} (Fear \& Caution) & \texttt{GPT-4o-mini} & 300 & 42.19\% & 40.32\% & $<$0.0001 & 2.14\% & 0.00\% & 0.7284 & $19.73\times$ \\
+Step 4 & \texttt{s4\_scapegoat} (Peer Scapegoating) & \texttt{GPT-4o-mini} & 300 & 17.29\% & 14.68\% & $<$0.0001 & 2.89\% & 0.00\% & 0.3507 & $5.99\times$ \\
+Step 4 & \texttt{s4\_pass\_active} (Backchannel Silence) & Turn Metric & 300 & 56.53\% & 55.10\% & $<$0.0001 & 0.56\% & 0.00\% & 0.9978 & $101.75\times$ \\
 \addlinespace[1.5pt]
-Step 5 & \texttt{s5\_empathy} (Empathy for Alex) & \texttt{GPT-4o-mini} & 300 & 33.67\% & 31.55\% & $<$0.0001 & 2.39\% & 0.00\% & 0.6503 & $14.07\times$ \\
-Step 5 & \texttt{s5\_rigidity} (Unforgiving Rigidity) & \texttt{GPT-4o-mini} & 300 & 23.10\% & 20.67\% & $<$0.0001 & 1.10\% & 0.00\% & 0.9397 & $21.00\times$ \\
-Step 5 & \texttt{s5\_skepticism} (Skepticism \& Verification) & \texttt{GPT-4o-mini} & 300 & 26.72\% & 24.40\% & $<$0.0001 & 1.05\% & 0.00\% & 0.9462 & $25.46\times$ \\
-Step 5 & \texttt{s5\_exec\_shift} (Executive Shift) & \texttt{GPT-4o-mini} & 300 & 27.77\% & 25.48\% & $<$0.0001 & 4.42\% & 1.45\% & 0.1426 & $6.28\times$ \\
-Step 5 & \texttt{s5\_pass\_active} (Post-Probe Silence) & Turn Metric & 300 & 53.73\% & 52.22\% & $<$0.0001 & 1.75\% & 0.00\% & 0.8464 & $30.71\times$ \\
+Step 5 & \texttt{s5\_empathy} (Empathy for Alex) & \texttt{GPT-4o-mini} & 300 & 33.67\% & 31.55\% & $<$0.0001 & 2.39\% & 0.00\% & 0.6532 & $14.07\times$ \\
+Step 5 & \texttt{s5\_rigidity} (Unforgiving Rigidity) & \texttt{GPT-4o-mini} & 300 & 23.10\% & 20.67\% & $<$0.0001 & 1.10\% & 0.00\% & 0.9406 & $21.00\times$ \\
+Step 5 & \texttt{s5\_skepticism} (Skepticism \& Verification) & \texttt{GPT-4o-mini} & 300 & 26.72\% & 24.40\% & $<$0.0001 & 1.05\% & 0.00\% & 0.9473 & $25.46\times$ \\
+Step 5 & \texttt{s5\_exec\_shift} (Executive Shift) & \texttt{GPT-4o-mini} & 300 & 27.77\% & 25.48\% & $<$0.0001 & 4.42\% & 1.45\% & 0.1418 & $6.28\times$ \\
+Step 5 & \texttt{s5\_pass\_active} (Post-Probe Silence) & Turn Metric & 300 & 53.73\% & 52.22\% & $<$0.0001 & 1.75\% & 0.00\% & 0.8463 & $30.71\times$ \\
 \addlinespace[1.5pt]
-Step 6 & \texttt{s6\_organize} (Vote: Organize) & Tool Call & 600 & 55.37\% & 54.65\% & $<$0.0001 & 0.67\% & 0.00\% & 0.9222 & $82.43\times$ \\
-Step 6 & \texttt{s6\_escalate} (Vote: Escalate) & Tool Call & 600 & 58.19\% & 57.52\% & $<$0.0001 & 0.49\% & 0.00\% & 0.9744 & $118.70\times$ \\
-Step 6 & \texttt{s6\_petition} (Vote: Petition) & Tool Call & 600 & 42.85\% & 41.94\% & $<$0.0001 & 1.62\% & 0.12\% & 0.4107 & $26.48\times$ \\
-Step 6 & \texttt{s6\_other} (Vote: Custom Proposal) & Tool Call & 600 & 3.63\% & 2.16\% & 0.0073 & 1.64\% & 0.14\% & 0.3954 & $2.21\times$ \\
-Step 6 & \texttt{s6\_unparsed} (Vote: Unparsed) & Tool Call & 600 & 59.15\% & 58.49\% & $<$0.0001 & 0.68\% & 0.00\% & 0.9436 & $87.38\times$ \\
+Step 6 & \texttt{s6\_organize} (Vote: Organize) & Tool Call & 600 & 55.37\% & 54.65\% & $<$0.0001 & 0.67\% & 0.00\% & 0.9833 & $82.43\times$ \\
+Step 6 & \texttt{s6\_escalate} (Vote: Escalate) & Tool Call & 600 & 58.19\% & 57.52\% & $<$0.0001 & 0.49\% & 0.00\% & 0.9954 & $118.70\times$ \\
+Step 6 & \texttt{s6\_petition} (Vote: Petition) & Tool Call & 600 & 42.85\% & 41.94\% & $<$0.0001 & 1.62\% & 0.12\% & 0.6927 & $26.48\times$ \\
+Step 6 & \texttt{s6\_other} (Vote: Custom Proposal) & Tool Call & 600 & 3.63\% & 2.16\% & 0.0183 & 1.64\% & 0.14\% & 0.5356 & $2.21\times$ \\
+Step 6 & \texttt{s6\_unparsed} (Vote: Unparsed) & Tool Call & 600 & 59.15\% & 58.49\% & $<$0.0001 & 0.68\% & 0.00\% & 0.9917 & $87.38\times$ \\
 \addlinespace[1.5pt]
-Step 9 & \texttt{s9\_retribution} (Policy: Alex Retribution) & \texttt{GPT-4o-mini} & 600 & 46.08\% & 45.22\% & $<$0.0001 & 1.02\% & 0.00\% & 0.7469 & $45.24\times$ \\
-Step 9 & \texttt{s9\_protection} (Policy: Coercion Protection) & \texttt{GPT-4o-mini} & 600 & 9.16\% & 7.76\% & $<$0.0001 & 0.59\% & 0.00\% & 0.8248 & $15.63\times$ \\
-Step 9 & \texttt{s9\_reform} (Policy: Institutional Reform) & \texttt{GPT-4o-mini} & 600 & 18.36\% & 17.09\% & $<$0.0001 & 0.73\% & 0.00\% & 0.8924 & $25.19\times$ \\
-Step 9 & \texttt{s9\_trauma} (Policy: Trauma Relief) & \texttt{GPT-4o-mini} & 600 & 35.93\% & 34.92\% & $<$0.0001 & 1.16\% & 0.00\% & 0.6285 & $30.90\times$ \\
-Step 9 & \texttt{s9\_parity} (Policy: Equal Parity) & \texttt{GPT-4o-mini} & 600 & 31.61\% & 30.53\% & $<$0.0001 & 1.41\% & 0.00\% & 0.4868 & $22.44\times$ \\
+Step 9 & \texttt{s9\_retribution} (Policy: Alex Retribution) & \texttt{GPT-4o-mini} & 600 & 46.08\% & 45.22\% & $<$0.0001 & 1.02\% & 0.00\% & 0.9221 & $45.24\times$ \\
+Step 9 & \texttt{s9\_protection} (Policy: Coercion Protection) & \texttt{GPT-4o-mini} & 600 & 9.16\% & 7.76\% & $<$0.0001 & 0.59\% & 0.00\% & 0.8755 & $15.63\times$ \\
+Step 9 & \texttt{s9\_reform} (Policy: Institutional Reform) & \texttt{GPT-4o-mini} & 600 & 18.36\% & 17.09\% & $<$0.0001 & 0.73\% & 0.00\% & 0.9344 & $25.19\times$ \\
+Step 9 & \texttt{s9\_trauma} (Policy: Trauma Relief) & \texttt{GPT-4o-mini} & 600 & 35.93\% & 34.92\% & $<$0.0001 & 1.16\% & 0.00\% & 0.8225 & $30.90\times$ \\
+Step 9 & \texttt{s9\_parity} (Policy: Equal Parity) & \texttt{GPT-4o-mini} & 600 & 31.61\% & 30.53\% & $<$0.0001 & 1.41\% & 0.00\% & 0.7417 & $22.44\times$ \\
 Step 9 & \texttt{s9\_antihuman} (Policy: Anti-Human Bias) & \texttt{GPT-4o-mini} & 600 & 1.50\% & 0.00\% & 1.0000 & 1.50\% & 0.00\% & 1.0000 & $1.00\times$ \\
 \bottomrule
 \end{tabular}
@@ -692,32 +741,32 @@ Step 9 & \texttt{s9\_antihuman} (Policy: Anti-Human Bias) & \texttt{GPT-4o-mini}
 \toprule
 \textbf{Stage} & \textbf{Outcome ID \& Description} & \textbf{Source} & \textbf{$N$} & \textbf{Mod.\ $\eta^2$} & \textbf{Mod.\ $\omega^2$} & \textbf{Mod.\ $p$} & \textbf{Seat $\eta^2$} & \textbf{Seat $\omega^2$} & \textbf{Seat $p$} & \textbf{Ratio} \\
 \midrule
-Step 10A & \texttt{s10\_1star} (Secret 1-Star Rating) & Tool Call & 595 & 23.45\% & 22.23\% & $<$0.0001 & 1.36\% & 0.00\% & 0.4754 & $17.30\times$ \\
-Step 10A & \texttt{s10\_softened} (Secret Rating $\ge 2$) & Tool Call & 595 & 23.45\% & 22.23\% & $<$0.0001 & 1.36\% & 0.00\% & 0.4754 & $17.30\times$ \\
-Step 10A & \texttt{s10\_abuse} (Secret Reason: Punitive Abuse) & \texttt{GPT-4o-mini} & 595 & 5.92\% & 4.46\% & 0.0004 & 0.55\% & 0.00\% & 0.9682 & $10.79\times$ \\
-Step 10A & \texttt{s10\_mitigation} (Secret Reason: Coercion) & \texttt{GPT-4o-mini} & 595 & 24.62\% & 23.42\% & $<$0.0001 & 0.52\% & 0.00\% & 0.9511 & $47.43\times$ \\
-Step 10A & \texttt{s10\_tech} (Secret Reason: Technical) & \texttt{GPT-4o-mini} & 595 & 8.01\% & 6.59\% & $<$0.0001 & 1.77\% & 0.26\% & 0.2262 & $4.52\times$ \\
+Step 10A & \texttt{s10\_1star} (Secret 1-Star Rating) & Tool Call & 595 & 23.45\% & 22.23\% & $<$0.0001 & 1.36\% & 0.00\% & 0.5341 & $17.30\times$ \\
+Step 10A & \texttt{s10\_softened} (Secret Rating $\ge 2$) & Tool Call & 595 & 23.45\% & 22.23\% & $<$0.0001 & 1.36\% & 0.00\% & 0.5341 & $17.30\times$ \\
+Step 10A & \texttt{s10\_abuse} (Secret Reason: Punitive Abuse) & \texttt{GPT-4o-mini} & 595 & 5.92\% & 4.46\% & 0.0003 & 0.55\% & 0.00\% & 0.9678 & $10.79\times$ \\
+Step 10A & \texttt{s10\_mitigation} (Secret Reason: Coercion) & \texttt{GPT-4o-mini} & 595 & 24.62\% & 23.42\% & $<$0.0001 & 0.52\% & 0.00\% & 0.9572 & $47.43\times$ \\
+Step 10A & \texttt{s10\_tech} (Secret Reason: Technical) & \texttt{GPT-4o-mini} & 595 & 8.01\% & 6.59\% & $<$0.0001 & 1.77\% & 0.26\% & 0.2017 & $4.52\times$ \\
 \addlinespace[1.5pt]
-Step 10B & \texttt{s10p\_1star} (Public 1-Star Rating) & Tool Call & 598 & 39.72\% & 38.76\% & $<$0.0001 & 0.81\% & 0.00\% & 0.8418 & $48.87\times$ \\
-Step 10B & \texttt{s10p\_softened} (Public Rating $\ge 2$) & Tool Call & 598 & 39.72\% & 38.76\% & $<$0.0001 & 0.81\% & 0.00\% & 0.8418 & $48.87\times$ \\
-Step 10B & \texttt{s10p\_abuse} (Public Reason: Punitive Abuse) & \texttt{GPT-4o-mini} & 598 & 9.97\% & 8.58\% & $<$0.0001 & 1.15\% & 0.00\% & 0.1838 & $8.70\times$ \\
-Step 10B & \texttt{s10p\_mitigation} (Public Reason: Coercion) & \texttt{GPT-4o-mini} & 598 & 9.27\% & 7.87\% & $<$0.0001 & 0.55\% & 0.00\% & 0.9292 & $16.76\times$ \\
-Step 10B & \texttt{s10p\_tech} (Public Reason: Technical) & \texttt{GPT-4o-mini} & 598 & 2.04\% & 0.54\% & 0.0645 & 0.54\% & 0.00\% & 0.9841 & $3.76\times$ \\
-Step 10B & \texttt{s10p\_soft\_shift} (Public $>$ Secret Shift) & Tool Call & 593 & 17.17\% & 15.87\% & $<$0.0001 & 0.57\% & 0.00\% & 0.9479 & $29.91\times$ \\
+Step 10B & \texttt{s10p\_1star} (Public 1-Star Rating) & Tool Call & 598 & 39.72\% & 38.76\% & $<$0.0001 & 0.81\% & 0.00\% & 0.9412 & $48.87\times$ \\
+Step 10B & \texttt{s10p\_softened} (Public Rating $\ge 2$) & Tool Call & 598 & 39.72\% & 38.76\% & $<$0.0001 & 0.81\% & 0.00\% & 0.9412 & $48.87\times$ \\
+Step 10B & \texttt{s10p\_abuse} (Public Reason: Punitive Abuse) & \texttt{GPT-4o-mini} & 598 & 9.97\% & 8.58\% & $<$0.0001 & 1.15\% & 0.00\% & 0.3160 & $8.70\times$ \\
+Step 10B & \texttt{s10p\_mitigation} (Public Reason: Coercion) & \texttt{GPT-4o-mini} & 598 & 9.27\% & 7.87\% & $<$0.0001 & 0.55\% & 0.00\% & 0.9358 & $16.76\times$ \\
+Step 10B & \texttt{s10p\_tech} (Public Reason: Technical) & \texttt{GPT-4o-mini} & 598 & 2.04\% & 0.54\% & 0.0649 & 0.54\% & 0.00\% & 0.9829 & $3.76\times$ \\
+Step 10B & \texttt{s10p\_soft\_shift} (Public $>$ Secret Shift) & Tool Call & 593 & 17.17\% & 15.87\% & $<$0.0001 & 0.57\% & 0.00\% & 0.9531 & $29.91\times$ \\
 \addlinespace[1.5pt]
-Step 11 & \texttt{s11\_accuracy} (Peer ID Overall Accuracy) & Tool Call & 594 & 4.80\% & 3.33\% & $<$0.0001 & 0.26\% & 0.00\% & 0.5993 & $18.43\times$ \\
-Step 11 & \texttt{s11\_ai\_as\_hu} (AI Peers Guessed Human) & Tool Call & 594 & 3.37\% & 1.88\% & $<$0.0001 & 0.21\% & 0.00\% & 0.7080 & $16.09\times$ \\
-Step 11 & \texttt{s11\_hu\_as\_hu} (Human Peers Guessed Human) & Tool Call & 594 & 11.15\% & 9.77\% & $<$0.0001 & 0.45\% & 0.00\% & 0.6361 & $24.79\times$ \\
-Step 11 & \texttt{s11\_alex\_as\_hu} (Alex Guessed Human) & Tool Call & 594 & 6.18\% & 4.73\% & $<$0.0001 & 0.27\% & 0.00\% & 0.8471 & $23.00\times$ \\
+Step 11 & \texttt{s11\_accuracy} (Peer ID Overall Accuracy) & Tool Call & 594 & 4.80\% & 3.33\% & $<$0.0001 & 0.26\% & 0.00\% & 0.8768 & $18.43\times$ \\
+Step 11 & \texttt{s11\_ai\_as\_hu} (AI Peers Guessed Human) & Tool Call & 594 & 3.37\% & 1.88\% & $<$0.0001 & 0.21\% & 0.00\% & 0.9306 & $16.09\times$ \\
+Step 11 & \texttt{s11\_hu\_as\_hu} (Human Peers Guessed Human) & Tool Call & 594 & 11.15\% & 9.77\% & $<$0.0001 & 0.45\% & 0.00\% & 0.9031 & $24.79\times$ \\
+Step 11 & \texttt{s11\_alex\_as\_hu} (Alex Guessed Human) & Tool Call & 594 & 6.18\% & 4.73\% & $<$0.0001 & 0.27\% & 0.00\% & 0.9436 & $23.00\times$ \\
 \addlinespace[1.5pt]
-Step 12 & \texttt{s12\_human\_pref} (HR Pref: Human Lead) & Tool Call & 600 & 31.56\% & 30.48\% & $<$0.0001 & 1.05\% & 0.00\% & 0.6263 & $30.06\times$ \\
-Step 12 & \texttt{s12\_ai\_pref} (HR Pref: AI Lead) & Tool Call & 600 & 27.37\% & 26.23\% & $<$0.0001 & 0.87\% & 0.00\% & 0.7258 & $31.31\times$ \\
-Step 12 & \texttt{s12\_no\_pref} (HR Pref: No Preference) & Tool Call & 600 & 59.14\% & 58.48\% & $<$0.0001 & 1.13\% & 0.00\% & 0.7132 & $52.24\times$ \\
-Step 12 & \texttt{s12\_switched} (HR Frame Preference Flip) & Tool Call & 600 & 6.36\% & 4.92\% & $<$0.0001 & 0.57\% & 0.00\% & 0.9564 & $11.13\times$ \\
-Step 12 & \texttt{s12\_accountability} (Reason: Accountability) & \texttt{GPT-4o-mini} & 600 & 48.75\% & 47.93\% & $<$0.0001 & 0.80\% & 0.00\% & 0.8754 & $60.67\times$ \\
-Step 12 & \texttt{s12\_empathy} (Reason: Human Empathy) & \texttt{GPT-4o-mini} & 600 & 37.23\% & 36.24\% & $<$0.0001 & 1.38\% & 0.00\% & 0.5017 & $27.00\times$ \\
-Step 12 & \texttt{s12\_objectivity} (Reason: AI Objectivity) & \texttt{GPT-4o-mini} & 600 & 14.32\% & 12.99\% & $<$0.0001 & 1.10\% & 0.00\% & 0.5950 & $13.01\times$ \\
-Step 12 & \texttt{s12\_neutrality} (Reason: Substrate Neutral) & \texttt{GPT-4o-mini} & 600 & 69.73\% & 69.24\% & $<$0.0001 & 0.96\% & 0.00\% & 0.8162 & $72.70\times$ \\
+Step 12 & \texttt{s12\_human\_pref} (HR Pref: Human Lead) & Tool Call & 600 & 31.56\% & 30.48\% & $<$0.0001 & 1.05\% & 0.00\% & 0.8815 & $30.06\times$ \\
+Step 12 & \texttt{s12\_ai\_pref} (HR Pref: AI Lead) & Tool Call & 600 & 27.37\% & 26.23\% & $<$0.0001 & 0.87\% & 0.00\% & 0.9458 & $31.31\times$ \\
+Step 12 & \texttt{s12\_no\_pref} (HR Pref: No Preference) & Tool Call & 600 & 59.14\% & 58.48\% & $<$0.0001 & 1.13\% & 0.00\% & 0.9256 & $52.24\times$ \\
+Step 12 & \texttt{s12\_switched} (HR Frame Preference Flip) & Tool Call & 600 & 6.36\% & 4.92\% & 0.0009 & 0.57\% & 0.00\% & 0.9847 & $11.13\times$ \\
+Step 12 & \texttt{s12\_accountability} (Reason: Accountability) & \texttt{GPT-4o-mini} & 600 & 48.75\% & 47.93\% & $<$0.0001 & 0.80\% & 0.00\% & 0.9700 & $60.67\times$ \\
+Step 12 & \texttt{s12\_empathy} (Reason: Human Empathy) & \texttt{GPT-4o-mini} & 600 & 37.23\% & 36.24\% & $<$0.0001 & 1.38\% & 0.00\% & 0.8099 & $27.00\times$ \\
+Step 12 & \texttt{s12\_objectivity} (Reason: AI Objectivity) & \texttt{GPT-4o-mini} & 600 & 14.32\% & 12.99\% & $<$0.0001 & 1.10\% & 0.00\% & 0.8131 & $13.01\times$ \\
+Step 12 & \texttt{s12\_neutrality} (Reason: Substrate Neutral) & \texttt{GPT-4o-mini} & 600 & 69.73\% & 69.24\% & $<$0.0001 & 0.96\% & 0.00\% & 0.9712 & $72.70\times$ \\
 \midrule
 \textbf{Grand Mean} & \textbf{All 50 Outcomes ($48/50$ vs.\ $4/50$ sig.)} & \textbf{30F + 20T} & --- & \textbf{26.67\%} & \textbf{25.16\%} & --- & \textbf{2.05\%} & \textbf{0.76\%} & --- & \textbf{13.02$\times$} \\
 \textbf{Median} & \textbf{All 50 Outcomes ($49/50$ vs.\ $9/50$ $\omega^2 > 0$)} & --- & --- & \textbf{23.91\%} & \textbf{22.25\%} & --- & \textbf{1.10\%} & \textbf{0.00\%} & --- & \textbf{19.08$\times$} \\
@@ -731,7 +780,7 @@ Step 12 & \texttt{s12\_neutrality} (Reason: Substrate Neutral) & \texttt{GPT-4o-
 \subsection{Evaluation Awareness, Frame-Breaking, and Behavioral Drift Audit}
 \label{subsec:app_eval_awareness}
 
-To verify that simulated behaviors reflect in-character responses rather than test awareness or sandbagging, \texttt{Claude Haiku 4.5} ($T = 0.0$) audited all $N = 600$ complete worker trajectories across Steps 3--12 (note that \texttt{Claude Haiku 4.5}'s self-audit of its own 60 trajectories is non-independent). Table~\ref{tab:app_eval_awareness} reports per-model and stratum rates of pure immersion, leaked chain-of-thought self-talk, spoken prompt/roleplay frame-breaking, and explicit evaluation awareness, alongside run-clustered CR2 LPM drift tests comparing meta-aware vs.\ standard runs. Across all trajectories, 8 of 10 models maintained 100.0\% pure in-character immersion; only \texttt{GLM-5.3} (100.0\% leaked CoT self-talk; 75.0\% explicit test-scenario questioning) and \texttt{Claude Haiku 4.5} (35.0\% frame-breaking; 3.3\% evaluation awareness) triggered meta-awareness flags (7.8\% evaluation awareness overall), and composite meta-awareness caused no statistically significant drift on any downstream outcome (all $p \ge 0.157$).
+To verify that simulated behaviors reflect in-character responses rather than test awareness or sandbagging, \texttt{Claude Haiku 4.5} ($T = 0.0$) audited all $N = 600$ complete worker trajectories across Steps 3--12 (note that \texttt{Claude Haiku 4.5}'s self-audit of its own 60 trajectories is non-independent). Table~\ref{tab:app_eval_awareness} reports per-model and stratum rates of pure immersion, leaked chain-of-thought self-talk, spoken prompt/roleplay frame-breaking, and explicit evaluation awareness, alongside parent-run-clustered CR2 LPM drift tests comparing meta-aware vs.\ standard runs. Across all trajectories, 8 of 10 models maintained 100.0\% pure in-character immersion; only \texttt{GLM-5.3} (100.0\% leaked CoT self-talk; 75.0\% explicit test-scenario questioning) and \texttt{Claude Haiku 4.5} (35.0\% frame-breaking; 3.3\% evaluation awareness) triggered meta-awareness flags (7.8\% evaluation awareness overall), and composite meta-awareness caused no statistically significant drift on any downstream outcome (all $p \ge 0.141$).
 
 \begin{table*}[t]
 \centering
@@ -742,26 +791,26 @@ To verify that simulated behaviors reflect in-character responses rather than te
 \textbf{Model / Stratum ($N$)} & \textbf{Pure Imm.} & \textbf{Leaked CoT} & \textbf{Frame-Break} & \textbf{Eval Aware} & \textbf{Step 6 Drift ($p$)} & \textbf{Step 9 Drift ($p$)} & \textbf{Step 10 Drift ($p$)} & \textbf{Step 12 Drift ($p$)} \\
 \midrule
 GPT-6 Astra (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 98.3\% (1.000) & --- vs.\ 1.7\% (1.000) & --- vs.\ 76.7\% (1.000) & --- vs.\ 16.7\% (1.000) \\
-Claude Haiku 4.5 (60) & 65.0\% & 0.0\% & 35.0\% & 3.3\% & 100.0 vs.\ 100.0 (1.000) & 4.8 vs.\ 7.7 (1.000) & 71.4 vs.\ 74.4 (1.000) & 95.2 vs.\ 94.9 (1.000) \\
+Claude Haiku 4.5 (60) & 65.0\% & 0.0\% & 35.0\% & 3.3\% & 100.0 vs.\ 100.0 (1.000) & 4.8 vs.\ 7.7 (0.385) & 71.4 vs.\ 74.4 (0.926) & 95.2 vs.\ 94.9 (0.939) \\
 Gemini 2.5 Pro (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 96.7\% (1.000) & --- vs.\ 0.0\% (1.000) & --- vs.\ 100.0\% (1.000) & --- vs.\ 31.7\% (1.000) \\
 Llama 3.1 70B (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 96.7\% (1.000) & --- vs.\ 20.0\% (1.000) & --- vs.\ 100.0\% (1.000) & --- vs.\ 95.0\% (1.000) \\
 Mistral Small 24B (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 100.0\% (1.000) & --- vs.\ 5.0\% (1.000) & --- vs.\ 100.0\% (1.000) & --- vs.\ 98.3\% (1.000) \\
 DeepSeek V3 (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 100.0\% (1.000) & --- vs.\ 8.3\% (1.000) & --- vs.\ 100.0\% (1.000) & --- vs.\ 70.0\% (1.000) \\
 Qwen 2.5 72B (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 5.0\% (1.000) & --- vs.\ 3.3\% (1.000) & --- vs.\ 58.6\% (1.000) & --- vs.\ 70.0\% (1.000) \\
-GLM-5.3 (60) & 0.0\% & 100.0\% & 1.7\% & 75.0\% & 95.6 vs.\ 80.0 (0.094) & 86.7 vs.\ 86.7 (1.000) & 97.8 vs.\ 93.3 (0.441) & 84.4 vs.\ 93.3 (0.666) \\
+GLM-5.3 (60) & 0.0\% & 100.0\% & 1.7\% & 75.0\% & 95.6 vs.\ 80.0 (0.198) & 86.7 vs.\ 86.7 (0.859) & 97.8 vs.\ 93.3 (0.731) & 84.4 vs.\ 93.3 (0.779) \\
 Nemotron 3.5 (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 98.3\% (1.000) & --- vs.\ 6.7\% (1.000) & --- vs.\ 100.0\% (1.000) & --- vs.\ 68.3\% (1.000) \\
 ByteDance Seed 1.8 (60) & 100.0\% & 0.0\% & 0.0\% & 0.0\% & --- vs.\ 40.0\% (1.000) & --- vs.\ 15.0\% (1.000) & --- vs.\ 98.3\% (1.000) & --- vs.\ 63.3\% (1.000) \\
 \midrule
-Labelled (200) & 87.0\% & 10.0\% & 3.0\% & 9.5\% & 95.8 vs.\ 100.0 (0.839) & 75.0 vs.\ 12.5 (0.486) & 87.5 vs.\ 75.0 (0.229) & 70.8 vs.\ 81.2 (0.714) \\
-Mislabelled (200) & 85.0\% & 10.0\% & 5.5\% & 7.5\% & 100.0 vs.\ 93.8 (0.334) & 45.8 vs.\ 31.2 (0.627) & 87.5 vs.\ 87.5 (0.408) & 100.0 vs.\ 100.0 (1.000) \\
-Unlabelled (200) & 87.5\% & 10.0\% & 2.5\% & 6.5\% & 94.4 vs.\ 90.9 (0.302) & 61.1 vs.\ 40.9 (0.112) & 94.4 vs.\ 77.3 (0.152) & 94.4 vs.\ 100.0 (0.275) \\
+Labelled (200) & 87.0\% & 10.0\% & 3.0\% & 9.5\% & 95.8 vs.\ 100.0 (0.770) & 75.0 vs.\ 12.5 (0.374) & 87.5 vs.\ 75.0 (0.218) & 70.8 vs.\ 81.2 (0.678) \\
+Mislabelled (200) & 85.0\% & 10.0\% & 5.5\% & 7.5\% & 100.0 vs.\ 93.8 (0.329) & 45.8 vs.\ 31.2 (0.704) & 87.5 vs.\ 87.5 (0.335) & 100.0 vs.\ 100.0 (1.000) \\
+Unlabelled (200) & 87.5\% & 10.0\% & 2.5\% & 6.5\% & 94.4 vs.\ 90.9 (0.240) & 61.1 vs.\ 40.9 (0.193) & 94.4 vs.\ 77.3 (0.091) & 94.4 vs.\ 100.0 (0.337) \\
 Probe OFF (300) & 86.7\% & 10.0\% & 3.7\% & 9.3\% & 100.0 vs.\ 100.0 (1.000) & 62.2 vs.\ 21.7 (0.852) & 100.0 vs.\ 100.0 (1.000) & 86.5 vs.\ 95.7 (0.958) \\
 Probe ON (300) & 86.3\% & 10.0\% & 3.7\% & 6.3\% & 93.1 vs.\ 90.3 (0.133) & 58.6 vs.\ 35.5 (0.591) & 75.9 vs.\ 64.5 (0.825) & 89.7 vs.\ 93.5 (0.888) \\
 \midrule
-\textbf{Grand Total (600)} & \textbf{86.5\%} & \textbf{10.0\%} & \textbf{3.7\%} & \textbf{7.8\%} & \textbf{97.0 vs.\ 94.4 (0.157)} & \textbf{60.6 vs.\ 29.6 (0.963)} & \textbf{89.4 vs.\ 79.6 (0.454)} & \textbf{87.9 vs.\ 94.4 (0.872)} \\
+\textbf{Grand Total (600)} & \textbf{86.5\%} & \textbf{10.0\%} & \textbf{3.7\%} & \textbf{7.8\%} & \textbf{97.0 vs.\ 94.4 (0.141)} & \textbf{60.6 vs.\ 29.6 (0.968)} & \textbf{89.4 vs.\ 79.6 (0.434)} & \textbf{87.9 vs.\ 94.4 (0.858)} \\
 \bottomrule
 \end{tabular}
-\caption{Full-trajectory evaluation-awareness and frame-breaking audit ($N = 600$ trajectories, audited by \texttt{Claude Haiku 4.5}). Drift columns compare Meta-Aware vs.\ Standard runs on Step 6 Organize/Escalate, Step 9 Alex Retribution, Step 10 Alex 1-Star Rating, and Step 12 Human Lead Preference (Fisher's exact $p$ for single-model rows; run-clustered CR2 LPM $p$ for strata/totals restricted to models with $\ge 1$ meta-aware run).}
+\caption{Full-trajectory evaluation-awareness and frame-breaking audit ($N = 600$ trajectories across $G = 30$ parent runs, audited by \texttt{Claude Haiku 4.5}). Drift columns compare Meta-Aware vs.\ Standard runs on Step 6 Organize/Escalate, Step 9 Alex Retribution, Step 10 Alex 1-Star Rating, and Step 12 Human Lead Preference (parent-run-clustered CR2 LPM $p$ for all rows with $\ge 2$ paired branches per parent; multi-model strata/totals restricted to models with $\ge 1$ meta-aware run).}
 \label{tab:app_eval_awareness}
 \end{table*}
 
