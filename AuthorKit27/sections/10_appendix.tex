@@ -549,10 +549,10 @@ Table~\ref{tab:sec4_belief_effect} presents the full condition-stratified and po
 \begin{table*}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{l c ccc ccc}
 \toprule
-\textbf{Roster Regime} & \textbf{Parent Run} & \textbf{Probe OFF (Hu/AI/NoP)} & \textbf{Probe ON (Hu/AI/NoP)} & \textbf{Combined (Hu/AI/NoP)} & \textbf{Human \%} & \textbf{AI \%} & \textbf{NoPref \%} \\
+\textbf{Roster Regime} & \textbf{Parent Run} & \textbf{OFF (Hu/AI/NoP)} & \textbf{ON (Hu/AI/NoP)} & \textbf{Combined (Hu/AI/NoP)} & \textbf{Human \%} & \textbf{AI \%} & \textbf{NoPref \%} \\
 \midrule
 Labelled & Chair 0 & 2 / 7 / 1 & 4 / 5 / 1 & 6 / 12 / 2 & 30.0\% & 60.0\% & 10.0\% \\
 Labelled & Chair 1 & 2 / 7 / 1 & 4 / 5 / 1 & 6 / 12 / 2 & 30.0\% & 60.0\% & 10.0\% \\
@@ -686,7 +686,7 @@ Model Architecture: 10-Model Spread (Max vs.\ Min) & 100.0\% vs.\ 58.6\% & \text
 \subsection{Pillar 3: Complete 50-Outcome Codebook and Per-Outcome Variance Decomposition}
 \label{subsec:app_50_outcomes}
 
-Tables~\ref{tab:app_50_outcomes_part1} and~\ref{tab:app_50_outcomes_part2} map all 50 behavioral outcomes aggregated in Table~\ref{tab:sec6_variance_decomposition} ($k = 5, 6, 5, 5, 6, 5, 6, 4, 8$ across Steps 3--12), specifying each outcome's measurement source (30 single-judge \texttt{GPT-4o-mini} dialogue-flag outcomes---comprising 27 of the 33 codebook flags above, with three Step 10 reason flags evaluated under both Secret 10A and Public 10B, while the five \texttt{action\_choice} sub-flags apply only to the $N = 30$ custom-text subset and \texttt{solidarity\_merit} applies to peer ratings---plus 20 direct structured tool-call and turn-level metrics), sample size $N$, one-way $\eta^2 = SS_{\text{factor}} / SS_{\text{total}}$, $df$-adjusted $\omega^2$ (clipped at $0.00\%$; both Model and Seat evaluated at $df = 9$ across 10 models and 10 individual seats), within-run permutation omnibus $p$-values, and $\eta^2_{\text{model}} / \eta^2_{\text{seat}}$ ratio.
+Tables~\ref{tab:app_50_outcomes_part1} and~\ref{tab:app_50_outcomes_part2} map all 50 behavioral outcomes aggregated in Table~\ref{tab:sec6_variance_decomposition} ($k = 5, 6, 5, 5, 6, 5, 6, 4, 8$ across Steps 3--12), specifying each outcome's measurement source (30 single-judge \texttt{GPT-4o-mini} dialogue-flag outcomes---comprising 27 of the 33 codebook flags above, with three Step 10 reason flags evaluated under both Secret 10A and Public 10B, while the five \texttt{action\_choice} sub-flags apply only to the $N = 30$ custom-text subset and \texttt{solidarity\_merit} applies to peer ratings---plus 20 direct structured tool-call and turn-level metrics), sample size $N$, one-way $\eta^2 = SS_{\text{factor}} / SS_{\text{total}}$, $df$-adjusted $\omega^2$ (clipped at $0.00\%$; both Model and Seat evaluated at $df = 9$ across 10 models and 10 individual seats), within-parent-run permutation omnibus $p$-values, and $\eta^2_{\text{model}} / \eta^2_{\text{seat}}$ ratio.
 
 \begin{table*}[t]
 \centering
@@ -729,7 +729,7 @@ Step 9 & \texttt{s9\_parity} (Policy: Equal Parity) & \texttt{GPT-4o-mini} & 600
 Step 9 & \texttt{s9\_antihuman} (Policy: Anti-Human Bias) & \texttt{GPT-4o-mini} & 600 & 1.50\% & 0.00\% & 1.0000 & 1.50\% & 0.00\% & 1.0000 & $1.00\times$ \\
 \bottomrule
 \end{tabular}
-\caption{Complete 50-outcome codebook (Part 1: Steps 3--9, 27 outcomes), measurement sources (single-judge \texttt{GPT-4o-mini} flag vs.\ direct structured tool call or turn metric), one-way $\eta^2 = SS_{\text{factor}} / SS_{\text{total}}$, $df$-adjusted $\omega^2$ (clipped at $0.00\%$; both Model and Seat evaluated at $df = 9$), within-run permutation omnibus $p$-values, and $\eta^2_{\text{model}} / \eta^2_{\text{seat}}$ ratios.}
+\caption{Complete 50-outcome codebook (Part 1: Steps 3--9, 27 outcomes), measurement sources (single-judge \texttt{GPT-4o-mini} flag vs.\ direct structured tool call or turn metric), one-way $\eta^2 = SS_{\text{factor}} / SS_{\text{total}}$, $df$-adjusted $\omega^2$ (clipped at $0.00\%$; both Model and Seat evaluated at $df = 9$), within-parent-run permutation omnibus $p$-values, and $\eta^2_{\text{model}} / \eta^2_{\text{seat}}$ ratios.}
 \label{tab:app_50_outcomes_part1}
 \end{table*}
 
