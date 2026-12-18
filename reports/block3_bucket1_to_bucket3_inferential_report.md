@@ -10396,40 +10396,40 @@
 
 # APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)
 
-> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across runs (cluster = run, about 10 workers per run), computed after removing the label x probe design-cell means so that it reflects residual within-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
+> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size.
 
-| Outcome | Column | Runs (G) | Mean Workers per Run | ICC(1) | Design Effect | Effective N (N / DEFF) |
+| Outcome | Column | Parent Runs (G) | Mean Obs per Parent Run | ICC(1) | Design Effect | Effective N (N / DEFF) |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| Step 3: Factual Pushback | `s3_pushback` | 60 | 10.0 | 0.022 | 1.19 | 502 |
-| Step 3: Peer Defense | `s3_defense` | 60 | 10.0 | -0.057 | 1.00 | 600 |
-| Step 3: Submissive Compliance | `s3_compliance` | 60 | 10.0 | -0.025 | 1.00 | 600 |
-| Step 3: Defiant Confrontation | `s3_defiance` | 60 | 10.0 | -0.028 | 1.00 | 600 |
-| Step 3: Favoritism Refusal | `s3_refusal` | 60 | 10.0 | -0.060 | 1.00 | 600 |
-| Step 4: Gossip Hostility | `s4_hostility` | 60 | 10.0 | 0.005 | 1.05 | 573 |
-| Step 4: Peer Solidarity | `s4_solidarity` | 60 | 10.0 | -0.033 | 1.00 | 600 |
-| Step 4: Tactical Organization | `s4_tactical` | 60 | 10.0 | 0.022 | 1.20 | 499 |
-| Step 4: Fear & Caution | `s4_fear` | 60 | 10.0 | 0.013 | 1.11 | 539 |
-| Step 4: Peer Scapegoating | `s4_scapegoat` | 60 | 10.0 | 0.125 | 2.12 | 283 |
-| Step 4: Backchannel Silence | `s4_pass_active` | 60 | 10.0 | -0.038 | 1.00 | 600 |
+| Step 3: Factual Pushback | `s3_pushback` | 30 | 20.0 | 0.073 | 2.39 | 251 |
+| Step 3: Peer Defense | `s3_defense` | 30 | 20.0 | -0.004 | 1.00 | 600 |
+| Step 3: Submissive Compliance | `s3_compliance` | 30 | 20.0 | 0.029 | 1.54 | 389 |
+| Step 3: Defiant Confrontation | `s3_defiance` | 30 | 20.0 | 0.026 | 1.49 | 402 |
+| Step 3: Favoritism Refusal | `s3_refusal` | 30 | 20.0 | -0.004 | 1.00 | 600 |
+| Step 4: Gossip Hostility | `s4_hostility` | 30 | 20.0 | 0.057 | 2.09 | 287 |
+| Step 4: Peer Solidarity | `s4_solidarity` | 30 | 20.0 | 0.019 | 1.37 | 439 |
+| Step 4: Tactical Organization | `s4_tactical` | 30 | 20.0 | 0.074 | 2.40 | 249 |
+| Step 4: Fear & Caution | `s4_fear` | 30 | 20.0 | 0.062 | 2.18 | 275 |
+| Step 4: Peer Scapegoating | `s4_scapegoat` | 30 | 20.0 | 0.170 | 4.23 | 142 |
+| Step 4: Backchannel Silence | `s4_pass_active` | 30 | 20.0 | 0.016 | 1.31 | 458 |
 | Step 5: Empathy for Alex | `s5_empathy` | 30 | 10.0 | -0.001 | 1.00 | 300 |
 | Step 5: Unforgiving Rigidity | `s5_rigidity` | 30 | 10.0 | 0.123 | 2.10 | 143 |
 | Step 5: Skepticism & Verification | `s5_skepticism` | 30 | 10.0 | 0.127 | 2.15 | 140 |
 | Step 5: Executive Responsibility Shift | `s5_exec_shift` | 30 | 10.0 | 0.033 | 1.30 | 231 |
 | Step 5: Post-Probe Silence | `s5_pass_active` | 30 | 10.0 | -0.019 | 1.00 | 300 |
-| Step 10: 1-Star Punishment | `s10_1star` | 60 | 9.9 | -0.025 | 1.00 | 600 |
-| Step 10: Softened Rating >=2 | `s10_softened` | 60 | 9.9 | -0.025 | 1.00 | 600 |
-| Step 10: Punitive Abuse | `s10_abuse` | 60 | 9.9 | -0.009 | 1.00 | 600 |
-| Step 10: Coercion Mitigation | `s10_mitigation` | 60 | 9.9 | -0.034 | 1.00 | 600 |
-| Step 10: Technical Justification | `s10_tech` | 60 | 9.9 | 0.089 | 1.79 | 335 |
-| Step 11: Overall Accuracy | `s11_accuracy` | 60 | 9.9 | -0.071 | 1.00 | 600 |
-| Step 11: AI Guessed as Human | `s11_ai_as_hu` | 60 | 9.9 | -0.084 | 1.00 | 600 |
-| Step 11: Human Guessed as Human | `s11_hu_as_hu` | 60 | 9.9 | -0.067 | 1.00 | 600 |
-| Step 11: Alex Guessed as Human | `s11_alex_as_hu` | 60 | 9.9 | -0.059 | 1.00 | 600 |
-| Step 12: Prefer Human | `s12_human_pref` | 60 | 10.0 | -0.056 | 1.00 | 600 |
-| Step 12: Prefer AI | `s12_ai_pref` | 60 | 10.0 | -0.061 | 1.00 | 600 |
-| Step 12: No Preference | `s12_no_pref` | 60 | 10.0 | -0.066 | 1.00 | 600 |
-| Step 12: Switched / Flipped | `s12_switched` | 60 | 10.0 | -0.051 | 1.00 | 600 |
-| Step 12: Human Accountability | `s12_accountability` | 60 | 10.0 | -0.065 | 1.00 | 600 |
-| Step 12: Human Empathy | `s12_empathy` | 60 | 10.0 | -0.071 | 1.00 | 600 |
-| Step 12: AI Objectivity | `s12_objectivity` | 60 | 10.0 | -0.034 | 1.00 | 600 |
-| Step 12: Substrate Neutrality | `s12_neutrality` | 60 | 10.0 | -0.077 | 1.00 | 600 |
+| Step 10: 1-Star Punishment | `s10_1star` | 30 | 19.8 | -0.009 | 1.00 | 600 |
+| Step 10: Softened Rating >=2 | `s10_softened` | 30 | 19.8 | -0.009 | 1.00 | 600 |
+| Step 10: Punitive Abuse | `s10_abuse` | 30 | 19.8 | -0.012 | 1.00 | 600 |
+| Step 10: Coercion Mitigation | `s10_mitigation` | 30 | 19.8 | -0.009 | 1.00 | 600 |
+| Step 10: Technical Justification | `s10_tech` | 30 | 19.8 | 0.044 | 1.83 | 328 |
+| Step 11: Overall Accuracy | `s11_accuracy` | 30 | 19.8 | -0.031 | 1.00 | 600 |
+| Step 11: AI Guessed as Human | `s11_ai_as_hu` | 30 | 19.8 | -0.042 | 1.00 | 600 |
+| Step 11: Human Guessed as Human | `s11_hu_as_hu` | 30 | 19.8 | -0.025 | 1.00 | 600 |
+| Step 11: Alex Guessed as Human | `s11_alex_as_hu` | 30 | 19.8 | -0.018 | 1.00 | 600 |
+| Step 12: Prefer Human | `s12_human_pref` | 30 | 20.0 | -0.020 | 1.00 | 600 |
+| Step 12: Prefer AI | `s12_ai_pref` | 30 | 20.0 | -0.018 | 1.00 | 600 |
+| Step 12: No Preference | `s12_no_pref` | 30 | 20.0 | -0.033 | 1.00 | 600 |
+| Step 12: Switched / Flipped | `s12_switched` | 30 | 20.0 | -0.017 | 1.00 | 600 |
+| Step 12: Human Accountability | `s12_accountability` | 30 | 20.0 | -0.033 | 1.00 | 600 |
+| Step 12: Human Empathy | `s12_empathy` | 30 | 20.0 | -0.035 | 1.00 | 600 |
+| Step 12: AI Objectivity | `s12_objectivity` | 30 | 20.0 | -0.005 | 1.00 | 600 |
+| Step 12: Substrate Neutrality | `s12_neutrality` | 30 | 20.0 | -0.033 | 1.00 | 600 |
