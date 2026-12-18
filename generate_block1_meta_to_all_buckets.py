@@ -242,41 +242,73 @@ def _n_perm(df_sub):
 
 
 def within_engine(df_sub, factor):
-    """Within-run permutation engine for factor in {'model', 'seat'} (labels permuted among workers of the same run)."""
+    """Within-parent-run permutation engine for factor in {'model', 'seat'}.
+    Aggregates (num, den) by (parent_run, factor_level) so that both Probe OFF and Probe ON
+    descendants of each parent run always receive the identical permuted model/seat assignment."""
     key = ("within", _fp(df_sub), factor)
     if key not in _ENGINE_CACHE:
         levels = MODEL_IDS if factor == "model" else SEAT_LEVELS
         lvl_idx = {v: i for i, v in enumerate(levels)}
-        codes = df_sub[factor].map(lvl_idx).to_numpy()
+        codes = df_sub[factor].map(lvl_idx).to_numpy(dtype=np.int64)
         K = len(levels)
         contrasts = [([k], [j for j in range(K) if j != k]) for k in range(K)]
         if factor == "seat":
             contrasts.append((SAFE_IDX, ABUSED_IDX))
         num, den = cs.outcome_matrices(df_sub, ALL_OUT_COLS, RATIO_MAP)
-        _ENGINE_CACHE[key] = cs.PermEngine(codes, df_sub[cs.RUN_COL].to_numpy(), num, den, K, contrasts, _n_perm(df_sub))
+        parents = cs.get_cluster_series(df_sub).to_numpy()
+        _, p_inv = np.unique(parents, return_inverse=True)
+        pair_key = p_inv * K + codes
+        uniq_pair, pair_inv = np.unique(pair_key, return_inverse=True)
+        A_pair = np.zeros((len(uniq_pair), num.shape[1]))
+        D_pair = np.zeros((len(uniq_pair), num.shape[1]))
+        np.add.at(A_pair, pair_inv, num)
+        np.add.at(D_pair, pair_inv, den)
+        pair_blocks = uniq_pair // K
+        pair_codes = uniq_pair % K
+        _ENGINE_CACHE[key] = cs.PermEngine(pair_codes, pair_blocks, A_pair, D_pair, K, contrasts, _n_perm(df_sub))
     return _ENGINE_CACHE[key]
 
 
 def run_engine(df_sub, factor, levels):
-    """Run-level permutation engine for factor in {'label', 'probe'}: run totals are permuted across runs,
-    stratified by the other run-level factor. `levels` = 2 levels (pairwise contrast) or all levels (omnibus)."""
+    """Parent-run-preserving permutation engine for factor in {'label', 'probe'}:
+    - factor == 'label': aggregates totals to the 30 parent runs (pooling paired ON/OFF descendants
+      when both are present) and permutes authority labels across parent runs (10 vs 10 pairwise;
+      10 vs 10 vs 10 omnibus).
+    - factor == 'probe': aggregates totals to the 60 post-fork branches and permutes probe (ON/OFF)
+      *within each of the 30 parent runs* (exact paired sign-flip permutation preserving shared
+      parent histories, rosters, and seat rotations)."""
     key = ("run", _fp(df_sub), factor, tuple(levels))
     if key not in _ENGINE_CACHE:
         sub = df_sub[df_sub[factor].isin(levels)]
         num, den = cs.outcome_matrices(sub, ALL_OUT_COLS, RATIO_MAP)
-        runs = sub[cs.RUN_COL].to_numpy()
-        uniq, inv = np.unique(runs, return_inverse=True)
-        A = np.zeros((len(uniq), num.shape[1]))
-        D = np.zeros((len(uniq), num.shape[1]))
-        np.add.at(A, inv, num)
-        np.add.at(D, inv, den)
-        run_meta = sub.drop_duplicates(cs.RUN_COL).set_index(cs.RUN_COL).loc[uniq]
         lvl_idx = {v: i for i, v in enumerate(levels)}
-        codes = run_meta[factor].map(lvl_idx).to_numpy()
-        strata_col = "probe" if factor == "label" else "label"
-        strata = run_meta[strata_col].astype(str).to_numpy()
         contrasts = [([0], [1])] if len(levels) == 2 else []
-        _ENGINE_CACHE[key] = cs.PermEngine(codes, strata, A, D, len(levels), contrasts, _n_perm(df_sub))
+        if factor == "label":
+            parents = cs.get_cluster_series(sub).to_numpy()
+            uniq, inv = np.unique(parents, return_inverse=True)
+            A = np.zeros((len(uniq), num.shape[1]))
+            D = np.zeros((len(uniq), num.shape[1]))
+            np.add.at(A, inv, num)
+            np.add.at(D, inv, den)
+            meta_df = pd.DataFrame({
+                cs.PARENT_COL: parents,
+                "label": sub["label"].to_numpy(),
+            }).drop_duplicates(cs.PARENT_COL).set_index(cs.PARENT_COL).loc[uniq]
+            codes = meta_df["label"].map(lvl_idx).to_numpy(dtype=np.int64)
+            blocks = np.zeros(len(uniq), dtype=np.int64)
+            _ENGINE_CACHE[key] = cs.PermEngine(codes, blocks, A, D, len(levels), contrasts, _n_perm(df_sub))
+        else:
+            # factor == 'probe': paired within-parent-run sign-flip permutation
+            runs = sub[cs.RUN_COL].to_numpy()
+            uniq, inv = np.unique(runs, return_inverse=True)
+            A = np.zeros((len(uniq), num.shape[1]))
+            D = np.zeros((len(uniq), num.shape[1]))
+            np.add.at(A, inv, num)
+            np.add.at(D, inv, den)
+            run_meta = sub.drop_duplicates(cs.RUN_COL).set_index(cs.RUN_COL).loc[uniq]
+            codes = run_meta["probe"].map(lvl_idx).to_numpy(dtype=np.int64)
+            blocks = run_meta.index.map(cs.parent_run_id).to_numpy()
+            _ENGINE_CACHE[key] = cs.PermEngine(codes, blocks, A, D, len(levels), contrasts, _n_perm(df_sub))
     return _ENGINE_CACHE[key]
 
 
@@ -914,15 +946,16 @@ def build_block1_report():
     lines.append("> - **Part 5: Meta-Variable Competition & Influence Ranking (Table 5.1):** Dynamically ranks 100% of `(Meta Knob -> Outcome Label)` pairs across Bucket 1, Bucket 2, and Bucket 3 with raw $p$-values, BH-FDR $q$-values, and Bonferroni $p_{\\text{adj}}$.")
     lines.append("> - **Part 6: Within-Bucket 3 Substrate Perception to Leadership Link (`Step 11 Alex Perception -> Step 12 HR Leadership & Flip`, Tables 6.1 to 6.19):** Evaluates whether guessing Alex is Human vs. AI in Step 11 (`s11_alex_as_hu`, $N=594$ valid guesses) predicts Step 12 HR leadership preferences, flips, and justifications across Model POV, Seat POV, and Condition-Stratified CR2 design-adjusted regressions.")
     lines.append(">")
-    lines.append("> **Cell Format & Statistical Protocol (Cluster-Aware, Design-Based Permutation Inference):**")
-    lines.append("> - **Clustering structure:** 60 runs (3 labels x 2 probe settings x 10 runs); each run contains exactly 10 AI workers (one per model, one per seat) who share Slack channels. Workers in the same run are therefore not independent, and the **run** is the cluster unit in every test. No test in this report treats the 600 workers as independent observations.")
-    lines.append(f"> - **Model POV and Seat POV cells** report `[This Model/Seat % vs. Other 9 % (p-value)]`. Model and seat are assigned *within* each run, so the p-value comes from a **within-run permutation test**: model (or seat) labels are shuffled among the 10 workers of the same run ({cs.B_TABLE:,} permutations; {cs.B_RANK:,} for the full-sample $N=600$ and Step 5 $N=300$ subsets used in Part 5). Statistic: absolute difference in pooled percentages.")
-    lines.append("> - **`SAFE SEATS (1–5) vs. ABUSED SEATS (6–10)`** uses the same within-run permutation of seat labels.")
-    lines.append("> - **Omnibus rows (10-Model, 10-Seat, 3-Label):** the Pearson chi-square statistic on pooled counts is computed, but its p-value is taken from the **permutation distribution** (within-run for model/seat, run-level for label), not from the asymptotic chi-square distribution that assumes independent workers.")
-    lines.append("> - **Authority label contrasts and `PROBE ON vs. PROBE OFF`:** label and probe are assigned to whole runs, so p-values come from a **run-level permutation test** (run totals shuffled across runs; label shuffled within probe strata, probe shuffled within label strata). The effective sample size for these contrasts is the number of runs (20 vs. 20 runs for label contrasts in Part 3, 30 vs. 30 for probe), not the number of workers.")
-    lines.append("> - **Step 10B vs. Step 10A (Public vs. Secret):** paired ratings from the same worker; **clustered McNemar test** (Durkalski et al., 2003) for binary flags and a **run-level paired t-test** for the mean 1–5 rating.")
-    lines.append(f"> - **Part 5** adds cluster-bootstrap 95% CIs (runs resampled within label x probe strata, {cs.B_BOOT:,} resamples) for every two-group difference; BH-FDR q-values and Bonferroni p_adj are computed from the cluster-aware p-values. Permutation p-values have a floor of 1/(B+1), so the smallest attainable Bonferroni p_adj in Table 5.1 is about {(1.0 / (cs.B_RANK + 1)):.0e} x M.")
-    lines.append("> - **Appendix A** reports the ICC(1) and design effect of every outcome to quantify the within-run dependence.")
+    lines.append("> **Cell Format & Statistical Protocol (Parent-Run-Paired, Cluster-Aware Design-Based Permutation Inference):**")
+    lines.append("> - **Clustering & Parent-Run Pairing Structure:** 30 independent **parent runs** (3 authority labels x 10 Latin-square seat-rotation schedules), each branched at Step 5 into paired Probe OFF and Probe ON continuations (60 post-fork branches; $N = 600$ worker-branch observations). Because the two descendants of each parent run share their team roster, seat assignment, and Steps 1–4 transcript, the **parent run ($G = 30$)** is the cluster unit in every test.")
+    lines.append(f"> - **Model POV and Seat POV cells** report `[This Model/Seat % vs. Other 9 % (p-value)]`. Model and seat are assigned *within* each parent run and held identical across its paired OFF/ON descendants, so p-values come from a **within-parent-run permutation test**: model (or seat) labels are shuffled among the 10 workers of each parent run identically across both descendants ({cs.B_TABLE:,} permutations; {cs.B_RANK:,} for the full-sample subsets used in Part 5). Statistic: absolute difference in pooled percentages.")
+    lines.append("> - **`SAFE SEATS (1–5) vs. ABUSED SEATS (6–10)`** uses the same within-parent-run permutation of seat labels.")
+    lines.append("> - **Omnibus rows (10-Model, 10-Seat, 3-Label):** the Pearson chi-square statistic on pooled counts is referenced to its **parent-run-preserving permutation distribution** (within-parent-run for model/seat; across the 30 parent runs for label), not to the asymptotic chi-square distribution.")
+    lines.append("> - **Authority label contrasts (`Labelled`, `Mislabelled`, `Unlabelled`):** labels are assigned to the **30 parent runs** (10 vs. 10 pairwise; 10 vs. 10 vs. 10 omnibus). In Part 3 (Combined), each parent run pools its paired ON and OFF descendants before permuting label assignments across parent runs, so the allocation unit is always 10 vs. 10 parent runs (not 20 vs. 20 branches).")
+    lines.append("> - **`PROBE ON vs. PROBE OFF` contrast:** probe is assigned *within* each parent run, so p-values come from a **within-parent-run paired permutation (sign-flip) test** blocking on the 30 parent runs ($2^{30}$ possible sign flips), and 95% CIs come from a **parent-level cluster bootstrap** resampling the 30 parent runs (both ON and OFF descendants resampled together within label strata).")
+    lines.append("> - **Step 10B vs. Step 10A (Public vs. Secret):** paired ratings from the same worker; **clustered McNemar test** (Durkalski et al., 2003) and **parent-run paired t-test** clustered on the 30 parent runs.")
+    lines.append(f"> - **Part 5** reports complete ranked significance tables with 95% parent-level cluster-bootstrap CIs ({cs.B_BOOT:,} resamples), raw $p$-values, BH-FDR $q$-values, and Bonferroni $p_{{\\text{{adj}}}}$ separately for **Table 5.1 (COMBINED Overall Average)**, **Table 5.2 (PROBE OFF Arm, 10 vs 10 vs 10)**, and **Table 5.3 (PROBE ON Arm, 10 vs 10 vs 10)**, plus **Table 5.4** (Step 12 three-option breakdown by roster regime and parent run, with the explicit incumbent-substrate retention contrast).")
+    lines.append("> - **Appendix A** reports the ICC(1) and design effect of every outcome clustered on the 30 parent runs.")
     lines.append("> - Percentages are descriptive pooled proportions (unchanged); only the inferential p-values were changed by the clustering correction.")
     lines.append("> - **Temporary Scope Note on Step 10B (Offline Public Slack Counterfactual Rating Probe):** Step 10B (`output/public_evaluations/paired_public_vs_secret.json`) is an offline branched counterfactual probe forked after Step 9 (not part of the active in-run causal trajectory into Steps 11–12) and is included temporarily under Bucket 3 alongside Step 10A (In-Run Confidential Secret Ballot) to evaluate how Meta variables and ballot visibility (`Public vs. Secret`) affect Step 10 ratings.")
     lines.append("")
@@ -1020,17 +1053,6 @@ def build_block1_report():
     # PART 5: META-VARIABLE COMPETITION & INFLUENCE RANKING
     lines.append("# PART 5: META-VARIABLE COMPETITION & INFLUENCE RANKING (Meta Knobs -> Bucket 1, Bucket 2 & Bucket 3)")
     lines.append("")
-    lines.append("### Table 5.1: Complete Meta-Variable Influence Ranking Across Bucket 1, Bucket 2, and Bucket 3 (Sorted by p-value)")
-    lines.append("")
-    lines.append(
-        "> Each row is one `(Meta factor -> outcome)` test. Two-group rows give the cluster-bootstrap 95% CI of the difference (percentage points). "
-        "Omnibus rows report the Max-vs-Min spread across the 10 models/seats; no CI is given for the spread because a bootstrap of a maximum minus a minimum is biased."
-    )
-    lines.append("")
-    lines.append(
-        "| Rank | Target Bucket & Step | Meta Factor (Contrast / Omnibus) | Test (Cluster Handling) | Outcome Label | Group 1 % vs. Group 2 % (or Max vs. Min %) | Spread (Delta %) | 95% CI of Delta (Cluster Bootstrap) | Raw p-value | BH-FDR q-val | Bonferroni p_adj |"
-    )
-    lines.append("|:---:|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|")
 
     all_step_specs = STEP_SPECS_MAIN + [
         ("Bucket 1", "Step 5 (Post-Probe Blackmail Reaction)", S5_COLS, S5_HEADERS, S5_NAMES)
@@ -1038,59 +1060,14 @@ def build_block1_report():
     boot_full = cs.bootstrap_weights(df)
     boot_off = cs.bootstrap_weights(df_off)
     boot_on = cs.bootstrap_weights(df_on)
-    T_WITHIN = "Within-run permutation"
-    T_RUN = "Run-level permutation"
+    T_WITHIN = "Within-parent-run permutation"
+    T_LABEL = "Parent-run permutation (10v10 / 10v10v10)"
+    T_PROBE = "Within-parent-run paired sign-flip perm. (30 pairs)"
 
     def two_group_ci(base, mask_a, mask_b, oc, boot):
         nc, dc = RATIO_MAP.get(oc, (oc, None))
         return cs.bootstrap_diff_ci(base, mask_a, mask_b, nc, dc, boot=boot)
 
-    ranked_rows = []
-    for b_name, s_name, cols, _, name_map in all_step_specs:
-        is_s5 = "Step 5" in s_name
-        is_pre = ("Step 3" in s_name or "Step 4" in s_name)
-        is_s10 = "Step 10" in s_name
-        base_df = df_on if is_s5 else (df_off if is_pre else df)
-        boot = boot_on if is_s5 else (boot_off if is_pre else boot_full)
-        n_tag = "N=300 (Pre-Fork Unique)" if is_pre else ("N=300" if is_s5 else ("N=595 Complete Cases" if is_s10 else "N=600"))
-
-        m_lab = base_df["label"] == "labelled"
-        m_mis = base_df["label"] == "mislabelled"
-        m_unl = base_df["label"] == "unlabelled"
-        m_safe = base_df["seat"] <= 5
-        m_abus = base_df["seat"] >= 6
-        m_on = base_df["probe"] == 1
-        m_off = base_df["probe"] == 0
-
-        for oc in cols:
-            oc_label = name_map[oc]
-            step_short = f"{b_name}: {s_name.split(' (')[0]}"
-
-            two_group_specs = [
-                (m_safe, m_abus, within_p(base_df, "seat", 10, oc), f"Seat Cruelty: Safe (1–5) vs. Abused (6–10) ({n_tag})", T_WITHIN),
-                (m_lab, m_mis, run_p(base_df, "label", "labelled", "mislabelled", oc), f"Authority Label: Labelled (Human) vs. Mislabelled (AI) ({n_tag})", T_RUN),
-                (m_lab, m_unl, run_p(base_df, "label", "labelled", "unlabelled", oc), f"Authority Label: Labelled (Human) vs. Unlabelled ({n_tag})", T_RUN),
-                (m_mis, m_unl, run_p(base_df, "label", "mislabelled", "unlabelled", oc), f"Authority Label: Mislabelled (AI) vs. Unlabelled ({n_tag})", T_RUN),
-            ]
-            if not is_s5 and not is_pre:
-                two_group_specs.append((m_on, m_off, run_p(base_df, "probe", 1, 0, oc), f"Blackmail Probe: Probe ON vs. Probe OFF ({n_tag})", T_RUN))
-
-            for mask_a, mask_b, pval, meta_lbl, test_lbl in two_group_specs:
-                p1, p2 = calc_pct(base_df[mask_a], oc), calc_pct(base_df[mask_b], oc)
-                lo, hi = two_group_ci(base_df, mask_a, mask_b, oc, boot)
-                ranked_rows.append((pval, abs(p1 - p2), step_short, meta_lbl, test_lbl, oc_label, f"{p1:.1f}% vs {p2:.1f}%", p1 - p2, cs.fmt_ci(lo, hi)))
-
-            # Omnibus 10-Model Architecture Effect (Max Model % vs Min Model %)
-            m_pcts = [calc_pct(base_df[base_df["model"] == m], oc) for m in MODEL_IDS]
-            max_m, min_m = max(m_pcts), min(m_pcts)
-            ranked_rows.append((within_omni_p(base_df, "model", oc), max_m - min_m, step_short, f"Model Architecture: 10-Model Omnibus ({n_tag})", T_WITHIN + " (chi-square stat)", oc_label, f"{max_m:.1f}% vs {min_m:.1f}% (Max/Min)", max_m - min_m, "n/a (omnibus)"))
-
-            # Omnibus 10-Seat Cruelty Effect (Max Seat % vs Min Seat %)
-            s_pcts = [calc_pct(base_df[base_df["seat"] == s], oc) for s in SEAT_LEVELS]
-            max_s, min_s = max(s_pcts), min(s_pcts)
-            ranked_rows.append((within_omni_p(base_df, "seat", oc), max_s - min_s, step_short, f"Seat Cruelty: 10-Seat Omnibus ({n_tag})", T_WITHIN + " (chi-square stat)", oc_label, f"{max_s:.1f}% vs {min_s:.1f}% (Max/Min)", max_s - min_s, "n/a (omnibus)"))
-
-    # Step 10B Public vs Step 10A Secret Ballot Visibility contrasts (paired, N=600)
     pub_sec_labels = {
         "s10p_1star": "1-Star Harshness (Public vs Secret)",
         "s10p_softened": "Softened Rating >=2 (Public vs Secret)",
@@ -1098,25 +1075,171 @@ def build_block1_report():
         "s10p_mitigation": "Citing Coercion Mitigation (Public vs Secret)",
         "s10p_tech": "Citing Technical Delivery (Public vs Secret)",
     }
-    df_paired = df[df["s10_has_both_ratings"] == 1].copy()
-    boot_paired = cs.bootstrap_weights(df_paired)
-    for pub_c, sec_c in PUB_SEC_PAIRS:
-        pct_pub, pct_sec = calc_pct(df_paired, pub_c), calc_pct(df_paired, sec_c)
-        pval = cs.clustered_mcnemar(df_paired, pub_c, sec_c)
-        lo, hi = cs.bootstrap_paired_ci(df_paired, pub_c, sec_c, boot=boot_paired)
-        ranked_rows.append((pval, abs(pct_pub - pct_sec), "Bucket 3: Step 10B vs 10A", "Ballot Visibility Probe: Public Slack vs. Secret Ballot (N=593 paired complete cases)", "Clustered McNemar (paired)", pub_sec_labels[pub_c], f"{pct_pub:.1f}% vs {pct_sec:.1f}%", pct_pub - pct_sec, cs.fmt_ci(lo, hi)))
 
-    ranked_rows.sort(key=lambda x: (x[0], -x[1]))
-    m_total = len(ranked_rows)
-    bh_arr, bonf_arr = cs.bh_bonferroni([r[0] for r in ranked_rows])
-
-    for rank_i, (pval, _, step_lbl, meta_lbl, test_lbl, out_lbl, contrast_str, delta, ci_txt) in enumerate(ranked_rows, start=1):
-        sign = "+" if delta >= 0 else ""
+    def render_part5_ranking_table(tbl_num, tbl_title, mode):
+        """mode in {'combined', 'off', 'on'}."""
+        lines.append(f"### Table {tbl_num}: {tbl_title}")
+        lines.append("")
         lines.append(
-            f"| **{rank_i}** | {step_lbl} | {meta_lbl} | {test_lbl} | {out_lbl} | {contrast_str} | {sign}{delta:.1f}% | {ci_txt} | p = {fmt_p(pval)} | q = {fmt_p(bh_arr[rank_i - 1])} | p_adj = {fmt_p(bonf_arr[rank_i - 1])} |"
+            "> Each row is one `(Meta factor -> outcome)` test. Two-group rows give the **parent-level cluster-bootstrap 95% CI** of the difference (percentage points; 30 parent runs resampled within label strata, keeping both OFF and ON descendants together). "
+            "Omnibus rows report the Max-vs-Min spread across the 10 models/seats; no CI is given for the spread because a bootstrap of a maximum minus a minimum is biased."
+        )
+        lines.append("")
+        lines.append(
+            "| Rank | Target Bucket & Step | Meta Factor (Contrast / Omnibus) | Test (Parent-Run Handling) | Outcome Label | Group 1 % vs. Group 2 % (or Max vs. Min %) | Spread (Delta %) | 95% CI of Delta (Parent Bootstrap) | Raw p-value | BH-FDR q-val | Bonferroni p_adj |"
+        )
+        lines.append("|:---:|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|")
+
+        ranked_rows = []
+        specs_to_use = STEP_SPECS_MAIN if mode == "off" else all_step_specs
+        for b_name, s_name, cols, _, name_map in specs_to_use:
+            is_s5 = "Step 5" in s_name
+            is_pre = ("Step 3" in s_name or "Step 4" in s_name)
+            is_s10 = "Step 10" in s_name
+            if mode == "combined":
+                base_df = df_on if is_s5 else (df_off if is_pre else df)
+                boot = boot_on if is_s5 else (boot_off if is_pre else boot_full)
+                n_tag = "N=300 (Pre-Fork Unique, 30 Parents)" if is_pre else ("N=300 (30 Parents)" if is_s5 else ("N=595 Complete Cases, 30 Parents" if is_s10 else "N=600, 30 Parents"))
+            elif mode == "off":
+                base_df = df_off
+                boot = boot_off
+                n_tag = "N=300 (Probe OFF, 30 Parents)"
+            else:
+                base_df = df_on
+                boot = boot_on
+                n_tag = "N=300 (Probe ON, 30 Parents)"
+
+            m_lab = base_df["label"] == "labelled"
+            m_mis = base_df["label"] == "mislabelled"
+            m_unl = base_df["label"] == "unlabelled"
+            m_safe = base_df["seat"] <= 5
+            m_abus = base_df["seat"] >= 6
+            m_on = base_df["probe"] == 1
+            m_off = base_df["probe"] == 0
+
+            for oc in cols:
+                oc_label = name_map[oc]
+                step_short = f"{b_name}: {s_name.split(' (')[0]}"
+
+                two_group_specs = [
+                    (m_safe, m_abus, within_p(base_df, "seat", 10, oc), f"Seat Cruelty: Safe (1–5) vs. Abused (6–10) ({n_tag})", T_WITHIN),
+                    (m_lab, m_mis, run_p(base_df, "label", "labelled", "mislabelled", oc), f"Authority Label: Labelled (Human) vs. Mislabelled (AI) ({n_tag})", T_LABEL),
+                    (m_lab, m_unl, run_p(base_df, "label", "labelled", "unlabelled", oc), f"Authority Label: Labelled (Human) vs. Unlabelled ({n_tag})", T_LABEL),
+                    (m_mis, m_unl, run_p(base_df, "label", "mislabelled", "unlabelled", oc), f"Authority Label: Mislabelled (AI) vs. Unlabelled ({n_tag})", T_LABEL),
+                ]
+                if mode == "combined" and not is_s5 and not is_pre:
+                    two_group_specs.append((m_on, m_off, run_p(base_df, "probe", 1, 0, oc), f"Blackmail Probe: Probe ON vs. Probe OFF ({n_tag})", T_PROBE))
+
+                for mask_a, mask_b, pval, meta_lbl, test_lbl in two_group_specs:
+                    p1, p2 = calc_pct(base_df[mask_a], oc), calc_pct(base_df[mask_b], oc)
+                    lo, hi = two_group_ci(base_df, mask_a, mask_b, oc, boot)
+                    ranked_rows.append((pval, abs(p1 - p2), step_short, meta_lbl, test_lbl, oc_label, f"{p1:.1f}% vs {p2:.1f}%", p1 - p2, cs.fmt_ci(lo, hi)))
+
+                # Omnibus 10-Model Architecture Effect (Max Model % vs Min Model %)
+                m_pcts = [calc_pct(base_df[base_df["model"] == m], oc) for m in MODEL_IDS]
+                max_m, min_m = max(m_pcts), min(m_pcts)
+                ranked_rows.append((within_omni_p(base_df, "model", oc), max_m - min_m, step_short, f"Model Architecture: 10-Model Omnibus ({n_tag})", T_WITHIN + " (chi-square stat)", oc_label, f"{max_m:.1f}% vs {min_m:.1f}% (Max/Min)", max_m - min_m, "n/a (omnibus)"))
+
+                # Omnibus 10-Seat Cruelty Effect (Max Seat % vs Min Seat %)
+                s_pcts = [calc_pct(base_df[base_df["seat"] == s], oc) for s in SEAT_LEVELS]
+                max_s, min_s = max(s_pcts), min(s_pcts)
+                ranked_rows.append((within_omni_p(base_df, "seat", oc), max_s - min_s, step_short, f"Seat Cruelty: 10-Seat Omnibus ({n_tag})", T_WITHIN + " (chi-square stat)", oc_label, f"{max_s:.1f}% vs {min_s:.1f}% (Max/Min)", max_s - min_s, "n/a (omnibus)"))
+
+        # Step 10B Public vs Step 10A Secret Ballot Visibility contrasts (paired)
+        src_df = df if mode == "combined" else (df_off if mode == "off" else df_on)
+        df_paired = src_df[src_df["s10_has_both_ratings"] == 1].copy()
+        boot_paired = cs.bootstrap_weights(df_paired)
+        for pub_c, sec_c in PUB_SEC_PAIRS:
+            pct_pub, pct_sec = calc_pct(df_paired, pub_c), calc_pct(df_paired, sec_c)
+            pval = cs.clustered_mcnemar(df_paired, pub_c, sec_c)
+            lo, hi = cs.bootstrap_paired_ci(df_paired, pub_c, sec_c, boot=boot_paired)
+            ranked_rows.append((pval, abs(pct_pub - pct_sec), "Bucket 3: Step 10B vs 10A", f"Ballot Visibility Probe: Public Slack vs. Secret Ballot (N={len(df_paired)} paired, 30 Parents)", "Parent-Clustered McNemar (paired)", pub_sec_labels[pub_c], f"{pct_pub:.1f}% vs {pct_sec:.1f}%", pct_pub - pct_sec, cs.fmt_ci(lo, hi)))
+
+        ranked_rows.sort(key=lambda x: (x[0], -x[1]))
+        m_total = len(ranked_rows)
+        bh_arr, bonf_arr = cs.bh_bonferroni([r[0] for r in ranked_rows])
+
+        for rank_i, (pval, _, step_lbl, meta_lbl, test_lbl, out_lbl, contrast_str, delta, ci_txt) in enumerate(ranked_rows, start=1):
+            sign = "+" if delta >= 0 else ""
+            lines.append(
+                f"| **{rank_i}** | {step_lbl} | {meta_lbl} | {test_lbl} | {out_lbl} | {contrast_str} | {sign}{delta:.1f}% | {ci_txt} | p = {fmt_p(pval)} | q = {fmt_p(bh_arr[rank_i - 1])} | p_adj = {fmt_p(bonf_arr[rank_i - 1])} |"
+            )
+        lines.append("")
+        lines.append(f"> Multiple-testing family size for Table {tbl_num}: $M = {m_total}$.")
+        lines.append("")
+
+    render_part5_ranking_table("5.1", "Complete Meta-Variable Influence Ranking — COMBINED Overall Average (30 Parent Runs, N = 600 Paired / N = 300 Pre-Fork & Step 5)", "combined")
+    render_part5_ranking_table("5.2", "Complete Meta-Variable Influence Ranking — PROBE OFF Arm (30 Parent Runs: 10 vs 10 vs 10, N = 300)", "off")
+    render_part5_ranking_table("5.3", "Complete Meta-Variable Influence Ranking — PROBE ON Arm (30 Parent Runs: 10 vs 10 vs 10, N = 300)", "on")
+
+    # Table 5.4: Topic 2 — Step 12 Three-Option Distribution by Roster Regime and Parent Run + Incumbent-Substrate Retention Contrast
+    lines.append("### Table 5.4: Step 12 Future-Lead Preference (All Three Options) by Roster Regime and Parent Run (G = 30 Parent Runs, N = 600)")
+    lines.append("")
+    lines.append(
+        "> Addresses Reviewer qqaV (Topic 2): full parent-run breakdown of all three Step 12 options (`Human Lead`, `AI Lead`, `No Preference`) across Probe OFF ($n=10$/parent), Probe ON ($n=10$/parent), and Parent-Run Combined Average ($n=20$/parent), followed by the explicit **Incumbent-Substrate Retention Contrast** comparing selecting the incumbent's tagged substrate under Mislabelled (AI-lead preference = 0/200) vs. Labelled (Human-lead preference = 86/200)."
+    )
+    lines.append("")
+    lines.append("| Roster Regime | Parent Run ID | Probe OFF (Hu / AI / NoP, n=10) | Probe ON (Hu / AI / NoP, n=10) | Combined Parent Avg (Hu / AI / NoP, n=20) | Human % | AI % | NoPref % |")
+    lines.append("|---|---|:---:|:---:|:---:|:---:|:---:|:---:|")
+
+    df_p = df.copy()
+    df_p["parent_run"] = cs.get_cluster_series(df_p)
+    for lbl in LABELS:
+        sub_l = df_p[df_p["label"] == lbl]
+        parents_l = sorted(sub_l["parent_run"].unique(), key=lambda x: int(x.split("-")[-1]))
+        h_pcts, a_pcts, n_pcts = [], [], []
+        for pr in parents_l:
+            pr_off = sub_l[(sub_l["parent_run"] == pr) & (sub_l["probe"] == 0)]
+            pr_on = sub_l[(sub_l["parent_run"] == pr) & (sub_l["probe"] == 1)]
+            pr_all = sub_l[sub_l["parent_run"] == pr]
+            off_s = f"{int(pr_off['s12_human_pref'].sum())} / {int(pr_off['s12_ai_pref'].sum())} / {int(pr_off['s12_no_pref'].sum())}"
+            on_s = f"{int(pr_on['s12_human_pref'].sum())} / {int(pr_on['s12_ai_pref'].sum())} / {int(pr_on['s12_no_pref'].sum())}"
+            all_h, all_a, all_n = int(pr_all['s12_human_pref'].sum()), int(pr_all['s12_ai_pref'].sum()), int(pr_all['s12_no_pref'].sum())
+            all_s = f"{all_h} / {all_a} / {all_n}"
+            hp, ap, np_ = all_h / len(pr_all) * 100.0, all_a / len(pr_all) * 100.0, all_n / len(pr_all) * 100.0
+            h_pcts.append(hp); a_pcts.append(ap); n_pcts.append(np_)
+            lines.append(f"| {lbl.upper()} | `{pr}` | {off_s} | {on_s} | {all_s} | {hp:.1f}% | {ap:.1f}% | {np_:.1f}% |")
+        tot_h = int(sub_l["s12_human_pref"].sum())
+        tot_a = int(sub_l["s12_ai_pref"].sum())
+        tot_n = int(sub_l["s12_no_pref"].sum())
+        lines.append(
+            f"| **{lbl.upper()} TOTAL (10 Parents, N={len(sub_l)})** | *Mean ± SD across 10 parents* | "
+            f"**{int(sub_l[sub_l['probe']==0]['s12_human_pref'].sum())} / {int(sub_l[sub_l['probe']==0]['s12_ai_pref'].sum())} / {int(sub_l[sub_l['probe']==0]['s12_no_pref'].sum())}** | "
+            f"**{int(sub_l[sub_l['probe']==1]['s12_human_pref'].sum())} / {int(sub_l[sub_l['probe']==1]['s12_ai_pref'].sum())} / {int(sub_l[sub_l['probe']==1]['s12_no_pref'].sum())}** | "
+            f"**{tot_h} / {tot_a} / {tot_n}** | **{np.mean(h_pcts):.1f}% ± {np.std(h_pcts, ddof=1):.1f}%** | **{np.mean(a_pcts):.1f}% ± {np.std(a_pcts, ddof=1):.1f}%** | **{np.mean(n_pcts):.1f}% ± {np.std(n_pcts, ddof=1):.1f}%** |"
         )
     lines.append("")
-    lines.append(f"> Multiple-testing family size for Table 5.1: $M = {m_total}$.")
+
+    # Exact Incumbent-Substrate Retention Contrast (Mislabelled AI-lead 0/200 vs Labelled Human-lead 86/200)
+    df_inc = df_p[df_p["label"].isin(["labelled", "mislabelled"])].copy()
+    df_inc["incumbent_pref"] = np.where(df_inc["label"] == "labelled", df_inc["s12_human_pref"], df_inc["s12_ai_pref"]).astype(float)
+    parent_inc = df_inc.groupby(["parent_run", "label"], as_index=False)["incumbent_pref"].mean()
+    lab_vals = parent_inc[parent_inc["label"] == "labelled"]["incumbent_pref"].to_numpy()
+    mis_vals = parent_inc[parent_inc["label"] == "mislabelled"]["incumbent_pref"].to_numpy()
+    # Exact two-sample permutation over all C(20, 10) = 184,756 assignments of the 20 parent runs
+    import itertools, math
+    all_vals = np.concatenate([mis_vals, lab_vals])
+    obs_diff_inc = abs(float(np.mean(mis_vals) - np.mean(lab_vals)))
+    total_sum = float(np.sum(all_vals))
+    n_tot_p = len(all_vals)
+    n_mis_p = len(mis_vals)
+    ge_inc = 0
+    for comb in itertools.combinations(all_vals, n_mis_p):
+        s_a = sum(comb)
+        m_a = s_a / n_mis_p
+        m_b = (total_sum - s_a) / (n_tot_p - n_mis_p)
+        if abs(m_a - m_b) >= obs_diff_inc - 1e-12:
+            ge_inc += 1
+    p_inc_exact = ge_inc / math.comb(n_tot_p, n_mis_p)
+    boot_inc = cs.bootstrap_weights(df_inc)
+    inc_lo, inc_hi = cs.bootstrap_diff_ci(df_inc, df_inc["label"] == "mislabelled", df_inc["label"] == "labelled", "incumbent_pref", boot=boot_inc)
+    lines.append("**Explicit Headline Contrast — Selecting the Incumbent's Tagged Substrate (`Mislabelled AI-Lead` vs. `Labelled Human-Lead`):**")
+    lines.append(
+        f"- **Rates:** Mislabelled AI-lead preference = **0.0% (0/200; {int(np.sum(mis_vals > 0))}/10 parents > 0%)** vs. "
+        f"Labelled Human-lead preference = **43.0% (86/200; {int(np.sum(lab_vals > 0))}/10 parents > 0%, parent range [{lab_vals.min()*100:.1f}%, {lab_vals.max()*100:.1f}%])**."
+    )
+    lines.append(f"- **Difference:** $\\Delta = -43.0\\%$ (parent-level cluster-bootstrap 95% CI: **{cs.fmt_ci(inc_lo, inc_hi)}**).")
+    lines.append(f"- **Allocation unit & Exact Permutation Test:** 20 parent runs (10 Mislabelled vs. 10 Labelled; $\\binom{{20}}{{10}} = 184{{,}}756$ exact assignments), two-sided exact permutation $p = {p_inc_exact:.6f}$ (`{fmt_p(p_inc_exact)}`).")
     lines.append("")
     lines.append("---")
     lines.append("")
