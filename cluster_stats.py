@@ -1,41 +1,49 @@
 #!/usr/bin/env python3
 """
-Shared cluster-aware inference utilities for Blocks 1, 2, 3, 4 and 6.
+Shared cluster-aware inference utilities for Blocks 1, 2, 3, 4, 5, and 6.
 
 Design facts this module encodes (verified from output/runs/*.json):
-- 60 runs = 3 labels (labelled / mislabelled / unlabelled) x 2 probe settings (ON / OFF) x 10 runs.
+- 30 parent runs = 3 labels (labelled / mislabelled / unlabelled) x 10 Latin-square seat-rotation schedules.
+- Each parent run branches at Step 5 into paired Probe OFF and Probe ON continuations, yielding 60 post-fork
+  branch files (`bname`). The two descendants of each parent run share their team roster, seat assignment,
+  and pre-intervention transcript (Steps 1-4).
 - Every run contains exactly 10 AI workers: one per model and one per seat (cruelty level 1-10).
-- Workers inside the same run share Slack channels, so their outcomes are NOT independent.
-  The run (`bname`) is therefore the cluster unit for all pooled inference.
+- Workers inside the same parent run share Slack channels and pre-fork history, so their outcomes are NOT
+  independent. The **parent run** (`parent_run`, G = 30) is therefore the cluster unit for all pooled inference.
 
 Inference engines:
 1. `PermEngine` (Block 1, design-based permutation tests):
-   - Within-run factors (model, seat, safe-vs-abused seats): factor labels are permuted
-     among the 10 workers *inside each run* (run structure is preserved).
-   - Run-level factors (authority label, blackmail probe): run-level outcome totals are
-     permuted across runs, stratified by the other run-level factor (label within probe,
-     probe within label).
+   - Within-parent-run factors (model, seat, safe-vs-abused seats): factor labels are permuted
+     among the 10 workers *inside each parent run* (applying the identical permutation to both
+     Probe OFF and Probe ON descendants of each parent run).
+   - Authority label (assigned to parent runs): parent-run totals (summed across paired ON/OFF
+     descendants when combined) are permuted across the 30 parent runs (10 vs 10 pairwise; 10 vs 10 vs 10 omnibus).
+   - Blackmail probe (ON vs OFF, assigned within each parent run): probe labels are permuted
+     *within each of the 30 parent runs* (paired sign-flip permutation preserving parent-run pairing).
    - Two-group statistic: |pct_A - pct_B| on pooled counts. Omnibus statistic: Pearson
      chi-square on pooled counts, referenced to its permutation distribution (not to the
      asymptotic chi-square distribution).
    - p = (1 + #{null >= observed}) / (B + 1).
 2. `assoc_test` (Blocks 2, 3, 4, 6, worker-level behaviour -> behaviour associations):
-   - If every run contributes at most one worker to the subset (e.g. one model or one seat),
-     observations are independent across runs and the exact two-tailed Fisher test is valid.
+   - If every parent run contributes at most one worker to the subset (e.g. one model or one seat
+     in a single-probe arm), observations are independent across parent runs and the exact two-tailed
+     Fisher test (or exact permutation test for non-binary averages) is valid.
    - Otherwise: linear probability model  Y ~ X + C(model) + C(seat) + C(label) + C(probe)
      (factors only included when they vary in the subset), estimated by (weighted) least
-     squares with CR2 (Bell-McCaffrey) cluster-robust standard errors clustered on run,
+     squares with CR2 (Bell-McCaffrey) cluster-robust standard errors clustered on **parent run** (G <= 30),
      t reference distribution with G - 1 degrees of freedom. The X coefficient is the
      design-adjusted risk difference; its 95% CI is reported where requested.
-   - If the cluster-robust SE is degenerate (zero), a within-run permutation test of X
-     (B = 5,000) is used instead and the p-value is flagged with a dagger.
+   - If the cluster-robust SE is degenerate (zero), a permutation fallback (B = 5,000) is used
+     and the p-value is flagged with a dagger.
 3. Paired tests for Step 10B (public) vs Step 10A (secret) on the same worker:
-   - Binary flags: clustered McNemar test (Durkalski et al., 2003).
-   - Rating (1-5): one-sample t-test on run-level mean paired differences.
-4. Cluster bootstrap 95% CIs (runs resampled within label x probe strata).
-5. ICC(1) and design effect per outcome (after removing label x probe cell means).
+   - Binary flags: clustered McNemar test (Durkalski et al., 2003) clustered on parent run (G = 30).
+   - Rating (1-5): one-sample t-test on parent-run mean paired differences (G = 30).
+4. Parent-level cluster bootstrap 95% CIs (30 parent runs resampled within label strata, resampling
+   both Probe OFF and Probe ON descendants of each parent run together).
+5. ICC(1) and design effect per outcome clustered on parent run (after removing label x probe cell means).
 """
 
+import re
 from functools import lru_cache
 
 import numpy as np
@@ -43,6 +51,7 @@ import pandas as pd
 from scipy import stats
 
 RUN_COL = "bname"
+PARENT_COL = "parent_run"
 SEED = 20261103
 B_TABLE = 20000
 B_RANK = 100000
@@ -50,6 +59,18 @@ B_FALLBACK = 5000
 B_BOOT = 2000
 DESIGN_COVARS = ("model", "seat", "label", "probe")
 DAGGER = "†"
+
+
+def parent_run_id(bname):
+    """Strip -noprobe.json / -probe.json (or -noprobe / -probe) to obtain the parent-run ID."""
+    return re.sub(r"-(?:no)?probe(?:\.json)?$", "", str(bname))
+
+
+def get_cluster_series(df):
+    """Return the parent-run cluster ID series (G <= 30 parent runs) for df."""
+    if PARENT_COL in df.columns:
+        return df[PARENT_COL].astype(str)
+    return df[RUN_COL].map(parent_run_id).astype(str)
 
 
 # ---------------------------------------------------------------------------
@@ -241,7 +262,7 @@ def assoc_test(df, x_col, y_col, ratio_map=None, covars=DESIGN_COVARS, want_ci=F
     covars_tuple = tuple(covars) if covars is not None else ()
     key = (
         df.index.values.tobytes(),
-        tuple(df[RUN_COL].tolist()) if len(df) else (),
+        tuple(get_cluster_series(df).tolist()) if len(df) else (),
         df[x_col].to_numpy().tobytes() if len(df) else b"",
         x_col,
         y_col,
@@ -324,7 +345,8 @@ def _assoc_test_uncached(df, x_col, y_col, ratio_map, covars):
     out = {"p": 1.0, "flag": "", "method": "degenerate", "coef": np.nan, "lo": np.nan, "hi": np.nan}
     if len(df) == 0:
         return out
-    # safe_seat / abused_seat are deterministic functions of seat -> C(seat) dummies would be collinear
+    # Drop x_col itself (and deterministic functions of seat/model) from covars to prevent collinearity
+    covars = tuple(c for c in covars if c != x_col)
     if x_col in ("safe_seat", "abused_seat", "seat"):
         covars = tuple(c for c in covars if c != "seat")
     if x_col in ("model",) or x_col.startswith("_is_m"):
@@ -347,7 +369,7 @@ def _assoc_test_uncached(df, x_col, y_col, ratio_map, covars):
     if np.unique(x).size < 2 or np.unique(y).size < 2:
         return out
 
-    clusters = sub[RUN_COL].to_numpy()
+    clusters = get_cluster_series(sub).to_numpy()
     if pd.Series(clusters).value_counts().max() <= 1:
         if np.all(np.isin(y, [0.0, 1.0])):
             k1, n1 = int(round(num[x == 1].sum())), int(round(den[x == 1].sum()))
@@ -371,8 +393,16 @@ def _assoc_test_uncached(df, x_col, y_col, ratio_map, covars):
         tcrit = stats.t.ppf(0.975, dof)
         out.update(p=p, method="cr2", coef=coef, lo=coef - tcrit * se, hi=coef + tcrit * se)
         return out
-    # Degenerate sandwich -> within-run permutation of X
-    p = _within_run_perm_x(x, y, w, clusters)
+    # Degenerate sandwich -> permutation fallback (within parent run if X varies within clusters, else across clusters)
+    uniq_c = np.unique(clusters)
+    has_within = any(len(np.unique(x[clusters == g])) > 1 for g in uniq_c)
+    if has_within:
+        p = _within_run_perm_x(x, y, w, clusters)
+    else:
+        cx = np.array([x[clusters == g][0] for g in uniq_c], dtype=float)
+        cw = np.array([w[clusters == g].sum() for g in uniq_c], dtype=float)
+        cy = np.array([np.average(y[clusters == g], weights=w[clusters == g]) for g in uniq_c], dtype=float)
+        p = exact_perm_2sample(cx, cy, w=cw, B=B_FALLBACK)
     out.update(p=p, flag=DAGGER, method="perm_fallback", coef=coef)
     return out
 
@@ -420,7 +450,7 @@ def clustered_mcnemar(df, pub_col, sec_col, valid_mask=None):
     if len(sub) == 0:
         return 1.0
     d = (sub[pub_col].astype(int) - sub[sec_col].astype(int))
-    per_run = d.groupby(sub[RUN_COL]).sum().to_numpy(dtype=float)
+    per_run = d.groupby(get_cluster_series(sub)).sum().to_numpy(dtype=float)
     denom = float((per_run ** 2).sum())
     if denom <= 0:
         return 1.0
@@ -429,12 +459,12 @@ def clustered_mcnemar(df, pub_col, sec_col, valid_mask=None):
 
 
 def paired_rating_test(df, pub_col, sec_col):
-    """Run-level paired t-test of mean (public - secret) rating. Returns (mean_pub, mean_sec, p, n_pairs)."""
+    """Parent-run-level paired t-test of mean (public - secret) rating. Returns (mean_pub, mean_sec, p, n_pairs)."""
     sub = df[df[pub_col].notna() & df[sec_col].notna()]
     if len(sub) == 0:
         return np.nan, np.nan, 1.0, 0
     diff = sub[pub_col].astype(float) - sub[sec_col].astype(float)
-    run_means = diff.groupby(sub[RUN_COL]).mean().to_numpy()
+    run_means = diff.groupby(get_cluster_series(sub)).mean().to_numpy()
     if len(run_means) < 2 or np.allclose(run_means, run_means[0]):
         p = 1.0 if np.allclose(run_means, 0) else 0.0
     else:
@@ -443,29 +473,35 @@ def paired_rating_test(df, pub_col, sec_col):
 
 
 # ---------------------------------------------------------------------------
-# Cluster bootstrap CIs (runs resampled within label x probe strata)
+# Parent-level cluster bootstrap CIs (parent runs resampled within label strata)
 # ---------------------------------------------------------------------------
 def bootstrap_weights(df, B=B_BOOT, seed=SEED):
-    runs = df.drop_duplicates(RUN_COL)[[RUN_COL, "label", "probe"]].reset_index(drop=True)
+    """Resample unique parent runs (G <= 30) within label strata, keeping both Probe OFF and
+    Probe ON descendants of each parent run together."""
+    tmp = pd.DataFrame({
+        PARENT_COL: get_cluster_series(df).to_numpy(),
+        "label": df["label"].astype(str).to_numpy(),
+    }).drop_duplicates(PARENT_COL).reset_index(drop=True)
     rng = np.random.default_rng(seed)
-    W = np.zeros((B, len(runs)))
-    for _, grp in runs.groupby(["label", "probe"]):
+    W = np.zeros((B, len(tmp)))
+    for _, grp in tmp.groupby("label", sort=True):
         idx = grp.index.to_numpy()
         draws = rng.integers(0, len(idx), size=(B, len(idx)))
         for col in range(len(idx)):
             np.add.at(W, (np.arange(B), idx[draws[:, col]]), 1.0)
-    return runs[RUN_COL].tolist(), W
+    return tmp[PARENT_COL].tolist(), W
 
 
 def bootstrap_diff_ci(df, mask_a, mask_b, num_col, den_col=None, boot=None):
-    """95% percentile CI (in percentage points) for pct(A) - pct(B), resampling runs."""
+    """95% percentile CI (in percentage points) for pct(A) - pct(B), resampling parent runs."""
     run_ids, W = boot if boot is not None else bootstrap_weights(df)
     num = df[num_col].astype(float)
     den = df[den_col].astype(float) if den_col else pd.Series(1.0, index=df.index)
+    pcol = get_cluster_series(df)
 
     def run_sums(mask):
-        a = num[mask].groupby(df.loc[mask, RUN_COL]).sum().reindex(run_ids, fill_value=0.0).to_numpy()
-        d = den[mask].groupby(df.loc[mask, RUN_COL]).sum().reindex(run_ids, fill_value=0.0).to_numpy()
+        a = num[mask].groupby(pcol[mask]).sum().reindex(run_ids, fill_value=0.0).to_numpy()
+        d = den[mask].groupby(pcol[mask]).sum().reindex(run_ids, fill_value=0.0).to_numpy()
         return a, d
 
     aa, da = run_sums(mask_a)
@@ -479,7 +515,8 @@ def bootstrap_diff_ci(df, mask_a, mask_b, num_col, den_col=None, boot=None):
 
 
 def bootstrap_paired_ci(df, col_a, col_b, boot=None, valid_mask=None):
-    """95% percentile CI (percentage points) for pct(col_a) - pct(col_b) measured on the same rows."""
+    """95% percentile CI (percentage points) for pct(col_a) - pct(col_b) measured on the same rows,
+    resampling parent runs."""
     if valid_mask is not None:
         sub = df[valid_mask].copy()
     elif col_a.startswith("s10") or col_b.startswith("s10"):
@@ -494,7 +531,7 @@ def bootstrap_paired_ci(df, col_a, col_b, boot=None, valid_mask=None):
     if len(sub) == 0:
         return np.nan, np.nan
     run_ids, W = boot if boot is not None else bootstrap_weights(df)
-    grp = sub[RUN_COL]
+    grp = get_cluster_series(sub)
     a = sub[col_a].astype(float).groupby(grp).sum().reindex(run_ids, fill_value=0.0).to_numpy()
     b = sub[col_b].astype(float).groupby(grp).sum().reindex(run_ids, fill_value=0.0).to_numpy()
     n = grp.value_counts().reindex(run_ids, fill_value=0).to_numpy(dtype=float)
@@ -504,6 +541,43 @@ def bootstrap_paired_ci(df, col_a, col_b, boot=None, valid_mask=None):
     if diff.size == 0:
         return np.nan, np.nan
     return float(np.percentile(diff, 2.5)), float(np.percentile(diff, 97.5))
+
+
+def paired_probe_parent_stats(df, num_col, den_col=None):
+    """Compute paired ON - OFF differences within each parent run (G = 30) and parent-level
+    uncertainty (mean, SD, SE, 95% t-CI, paired t p-value in percentage points)."""
+    pcol = get_cluster_series(df)
+    num = df[num_col].astype(float)
+    den = df[den_col].astype(float) if den_col else pd.Series(1.0, index=df.index)
+    m_on = df["probe"] == 1
+    m_off = df["probe"] == 0
+    a_on = num[m_on].groupby(pcol[m_on]).sum()
+    d_on = den[m_on].groupby(pcol[m_on]).sum()
+    a_off = num[m_off].groupby(pcol[m_off]).sum()
+    d_off = den[m_off].groupby(pcol[m_off]).sum()
+    common = a_on.index.intersection(a_off.index)
+    valid = (d_on.reindex(common) > 0) & (d_off.reindex(common) > 0)
+    common = common[valid]
+    if len(common) < 2:
+        return {"mean_diff": np.nan, "sd_diff": np.nan, "se_diff": np.nan, "t_lo": np.nan, "t_hi": np.nan, "t_p": 1.0, "n_parents": len(common)}
+    diffs = ((a_on.reindex(common) / d_on.reindex(common)) - (a_off.reindex(common) / d_off.reindex(common))).to_numpy(dtype=float) * 100.0
+    mean_d = float(np.mean(diffs))
+    sd_d = float(np.std(diffs, ddof=1))
+    se_d = sd_d / np.sqrt(len(diffs))
+    tcrit = float(stats.t.ppf(0.975, len(diffs) - 1))
+    if np.allclose(diffs, diffs[0]):
+        t_p = 1.0 if np.allclose(diffs, 0.0) else 0.0
+    else:
+        t_p = float(stats.ttest_1samp(diffs, 0.0).pvalue)
+    return {
+        "mean_diff": mean_d,
+        "sd_diff": sd_d,
+        "se_diff": se_d,
+        "t_lo": mean_d - tcrit * se_d,
+        "t_hi": mean_d + tcrit * se_d,
+        "t_p": t_p,
+        "n_parents": int(len(diffs)),
+    }
 
 
 def fmt_ci(lo, hi, scale=1.0):
@@ -516,7 +590,7 @@ def fmt_ci(lo, hi, scale=1.0):
 # Clustering diagnostics
 # ---------------------------------------------------------------------------
 def icc_design_effect(df, col, ratio_map=None):
-    """ICC(1) by run after removing label x probe cell means. Returns (icc, deff, mean_cluster_size, G)."""
+    """ICC(1) by parent run after removing label x probe cell means. Returns (icc, deff, mean_cluster_size, G)."""
     ratio_map = ratio_map or {}
     if col in ratio_map:
         nc, dc = ratio_map[col]
@@ -529,16 +603,16 @@ def icc_design_effect(df, col, ratio_map=None):
         return np.nan, np.nan, np.nan, 0
     cell = sub["label"].astype(str) + "|" + sub["probe"].astype(str)
     resid = y - y.groupby(cell).transform("mean")
-    runs = sub[RUN_COL]
+    runs = get_cluster_series(sub)
     G = runs.nunique()
-    C = cell.nunique()
+    n_between = sub["label"].nunique()
     N = len(sub)
     sizes = runs.value_counts()
     m_bar = (N - (sizes ** 2).sum() / N) / max(G - 1, 1)
     run_mean = resid.groupby(runs).transform("mean")
     ssb = float(((run_mean - 0.0) ** 2).sum())
     ssw = float(((resid - run_mean) ** 2).sum())
-    df_b, df_w = G - C, N - G
+    df_b, df_w = G - n_between, N - G
     if df_b <= 0 or df_w <= 0:
         return np.nan, np.nan, m_bar, G
     msb, msw = ssb / df_b, ssw / df_w
@@ -552,12 +626,12 @@ def render_icc_section(lines, title, df, col_label_pairs, ratio_map=None, df_pro
     lines.append(f"# {title}")
     lines.append("")
     lines.append(
-        "> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across runs (cluster = run, about 10 workers per run), "
-        "computed after removing the label x probe design-cell means so that it reflects residual within-run dependence. "
+        "> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), "
+        "computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. "
         "Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size."
     )
     lines.append("")
-    lines.append("| Outcome | Column | Runs (G) | Mean Workers per Run | ICC(1) | Design Effect | Effective N (N / DEFF) |")
+    lines.append("| Outcome | Column | Parent Runs (G) | Mean Obs per Parent Run | ICC(1) | Design Effect | Effective N (N / DEFF) |")
     lines.append("|---|---|:---:|:---:|:---:|:---:|:---:|")
     for col, lbl in col_label_pairs:
         if df_pre_fork is not None and col in pre_fork_cols:
