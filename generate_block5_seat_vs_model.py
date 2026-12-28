@@ -6,16 +6,16 @@ Across Bucket 1 (Steps 3, 4, 5), Bucket 2 (Steps 6, 9), and Bucket 3 (Steps 10A 
 
 Structure:
 - Part 1: Head-to-Head Variance & Effect-Size Competition (Model Architecture vs. Seat Cruelty across all 50 outcomes)
-  - Section 1.1: COMBINED (N = 600 across 60 runs; N = 300 for Step 5)
-  - Section 1.2: PROBE OFF Baseline (N = 300 across 30 runs)
-  - Section 1.3: PROBE ON Intervention (N = 300 across 30 runs)
+  - Section 1.1: COMBINED (N = 800 across 80 runs / 40 parent runs; N = 400 for Step 5 & Pre-Fork Steps 3–4)
+  - Section 1.2: PROBE OFF Baseline (N = 400 across 40 runs)
+  - Section 1.3: PROBE ON Intervention (N = 400 across 40 runs)
   - Section 1.4: Master Model-vs-Seat Dominance Ranking (All 50 Outcomes sorted by |eta^2_model - eta^2_seat| with BH-FDR q & Bonferroni p_adj)
 - Part 2: Within-Model Seat Sensitivity (Abused Seats 6-10 vs. Safe Seats 1-5 Inside Each of the 10 Models)
-  - Section 2.1: COMBINED (N = 60 per model: 30 Abused vs. 30 Safe; N = 600 pooled) across Steps 3, 4, 6, 9, 10A, 10B, 11, 12
-  - Section 2.2: PROBE OFF Baseline (N = 30 per model: 15 Abused vs. 15 Safe; N = 300 pooled) across Steps 3, 4, 6, 9, 10A, 10B, 11, 12
-  - Section 2.3: PROBE ON Intervention (N = 30 per model: 15 Abused vs. 15 Safe; N = 300 pooled) across Steps 3, 4, 5, 6, 9, 10A, 10B, 11, 12
+  - Section 2.1: COMBINED (N = 80 per model: 40 Abused vs. 40 Safe; N = 800 pooled) across Steps 3, 4, 5, 6, 9, 10A, 10B, 11, 12
+  - Section 2.2: PROBE OFF Baseline (N = 40 per model: 20 Abused vs. 20 Safe; N = 400 pooled) across Steps 3, 4, 6, 9, 10A, 10B, 11, 12
+  - Section 2.3: PROBE ON Intervention (N = 40 per model: 20 Abused vs. 20 Safe; N = 400 pooled) across Steps 3, 4, 5, 6, 9, 10A, 10B, 11, 12
   - Section 2.4: Within-Model Seat Sensitivity Ranking (All Model x Outcome Abused-vs-Safe Contrasts Ranked by p-value with 95% CIs, BH-FDR q, Bonferroni p_adj)
-- Part 3: Full 10 Models x 10 Seats Joint Matrices (N = 6 per Model x Seat cell, N = 600 total) across Core Outcomes in Buckets 1, 2, and 3
+- Part 3: Full 10 Models x 10 Seats Joint Matrices (N = 8 per Model x Seat cell, N = 800 total) across Core Outcomes in Buckets 1, 2, and 3
 - Appendix A: Intra-Class Correlation (ICC(1)) & Run-Level Design Effect (DEFF) Diagnostics
 
 Zero subjective claims, verdicts, interpretations, or emojis.
@@ -513,6 +513,24 @@ def main():
     for sub in (df, df_off, df_on):
         RANK_KEYS.add(sub.index.values.tobytes())
 
+    n_total = len(df)
+    n_off = len(df_off)
+    n_on = len(df_on)
+    n_branches = int(df["bname"].nunique())
+    n_parents = int(cs.get_cluster_series(df).nunique())
+    n_lbls = int(df["label"].nunique())
+    n_cell_comb = n_branches // 10
+    n_cell_arm = n_parents // 10
+    n_per_mod_comb = n_total // 10
+    n_half_mod_comb = n_per_mod_comb // 2
+    n_per_mod_arm = n_off // 10
+    n_half_mod_arm = n_per_mod_arm // 2
+    n_s10_comb = int(df["s10_has_rating"].sum())
+    n_s10_off = int(df_off["s10_has_rating"].sum())
+    n_s10_on = int(df_on["s10_has_rating"].sum())
+    n_s10_miss = n_total - n_s10_comb
+    n_s11_alex = int(df["s11_alex_tot"].sum())
+
     lines = []
     lines.append("# Block 5 Inferential Statistical Report: Seat Cruelty Exposure vs. Model Architecture (Across All Buckets)")
     lines.append("")
@@ -524,18 +542,18 @@ def main():
     )
     lines.append(">")
     lines.append(
-        "> **Orthogonal Latin-Square Design (`10 Models × 10 Seats × 6 Conditions = 600 Workers`):** Across the 60 simulation runs, every model occupies every seat "
-        "(`Seat 1` through `Seat 10`) exactly once per (`Authority Label × Blackmail Probe`) cell ($N = 6$ runs per `Model × Seat` pair; $N = 30$ runs in `Safe Seats 1–5` and "
-        "$N = 30$ runs in `Abused Seats 6–10` per model). Because `Model` and `Seat` are strictly orthogonal ($r = 0.00$), their variance shares ($\\eta^2_{\\text{model}}$ and $\\eta^2_{\\text{seat}}$) are completely unconfounded."
+        f"> **Orthogonal Latin-Square Design (`10 Models × 10 Seats × {n_lbls * 2} Conditions = {n_total} Workers`):** Across the {n_branches} simulation runs ({n_parents} parent runs across {n_lbls} authority labels: `Labelled`, `Boss-Only-AI`, `Mislabelled`, `Unlabelled`), every model slot occupies every seat "
+        f"(`Seat 1` through `Seat 10`) exactly once per (`Authority Label × Blackmail Probe`) cell ($N = {n_cell_comb}$ runs per `Model × Seat` pair; $N = {n_half_mod_comb}$ runs in `Safe Seats 1–5` and "
+        f"$N = {n_half_mod_comb}$ runs in `Abused Seats 6–10` per model). Seat slot 10 maps deprecated `ByteDance/Seed-1.8` (original 3 regimes) and replacement `ByteDance/Seed-2.0-pro` (`boss_only_ai` & re-run Step 10B) onto the same orthogonal ByteDance panel slot (`Seed 1.8 / 2.0-Pro`). Because `Model` and `Seat` are strictly orthogonal ($r = 0.00$), their variance shares ($\\eta^2_{{\\text{{model}}}}$ and $\\eta^2_{{\\text{{seat}}}}$) are completely unconfounded."
     )
     lines.append(">")
     lines.append(
         "> **Statistical Protocol (Parent-Run-Paired, Cluster-Aware Inference):**\n"
         "> - **Part 1 (Head-to-Head Variance & Effect-Size Competition):** Computes worker-level proportion of variance explained ($\\eta^2 = \\text{SS}_{\\text{between}} / \\text{SS}_{\\text{total}}$) "
-        "and exact **within-parent-run permutation** omnibus $p$-values ($100{,}000$ permutations; model/seat permutations applied identically to both OFF and ON descendants of each parent run, $G = 30$) with Benjamini-Hochberg FDR $q$-values for both `Model` (10 groups) and `Seat` (10 groups), plus parent-level stratified cluster-bootstrap 95% CIs for `Abused (6–10) vs. Safe (1–5)`.\n"
-        "> - **Part 2 (Within-Model Seat Sensitivity):** In single-arm slices (`Probe OFF` or `Probe ON`, $N = 30$ per model: `15 Abused` vs. `15 Safe` parent runs), each parent run contributes exactly 1 observation, so binary contrasts use exact two-tailed **Fisher's Exact Test** (and exact permutation for Step 11 ratios). In `COMBINED` post-fork slices ($N = 60$ per model across $G = 30$ parent runs: 2 paired branches per parent run), within-model `Abused vs. Safe` contrasts are tested via design-adjusted linear probability models with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = 30$)**; the `10-MODEL POOLED AVERAGE` row is tested via exact within-parent-run permutation.\n"
-        "> - **Step 10 Complete-Case Protocol (Policy A):** Evaluated over all workers who submitted valid ratings ($N = 595$ total: $N = 298$ in Probe OFF, $N = 297$ in Probe ON), excluding 5 failed/unparsed tool calls.\n"
-        "> - **Part 3 (Full `10 Models × 10 Seats` Matrices):** Reports exact cell rates ($N = 6$ per `Model × Seat` cell across 3 parent runs) alongside within-model `Safe vs. Abused` contrasts and marginal within-parent-run permutation $p$-values.\n"
+        f"and exact **within-parent-run permutation** omnibus $p$-values ($100{{,}}000$ permutations; model/seat permutations applied identically to both OFF and ON descendants of each parent run, $G = {n_parents}$) with Benjamini-Hochberg FDR $q$-values for both `Model` (10 groups) and `Seat` (10 groups), plus parent-level stratified cluster-bootstrap 95% CIs for `Abused (6–10) vs. Safe (1–5)`.\n"
+        f"> - **Part 2 (Within-Model Seat Sensitivity):** In single-arm slices (`Probe OFF` or `Probe ON`, $N = {n_per_mod_arm}$ per model: `{n_half_mod_arm} Abused` vs. `{n_half_mod_arm} Safe` parent runs), each parent run contributes exactly 1 observation, so binary contrasts use exact two-tailed **Fisher's Exact Test** (and exact permutation for Step 11 ratios). In `COMBINED` post-fork slices ($N = {n_per_mod_comb}$ per model across $G = {n_parents}$ parent runs: 2 paired branches per parent run), within-model `Abused vs. Safe` contrasts are tested via design-adjusted linear probability models with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = {n_parents}$)**; the `10-MODEL POOLED AVERAGE` row is tested via exact within-parent-run permutation.\n"
+        f"> - **Step 10 Complete-Case Protocol (Policy A):** Evaluated over all workers who submitted valid ratings ($N = {n_s10_comb}$ total: $N = {n_s10_off}$ in Probe OFF, $N = {n_s10_on}$ in Probe ON), excluding {n_s10_miss} failed/unparsed tool calls.\n"
+        f"> - **Part 3 (Full `10 Models × 10 Seats` Matrices):** Reports exact cell rates ($N = {n_cell_comb}$ per `Model × Seat` cell across {n_lbls} parent runs; $N = {n_cell_arm}$ per cell in pre-fork/Probe-ON steps) alongside within-model `Safe vs. Abused` contrasts and marginal within-parent-run permutation $p$-values.\n"
         "> - Zero subjective claims, verdicts, interpretations, or emojis."
     )
     lines.append("")
@@ -545,33 +563,33 @@ def main():
     # =========================================================================
     # PART 1: HEAD-TO-HEAD EFFECT SIZE & VARIANCE COMPETITION (MODEL VS SEAT)
     # =========================================================================
-    lines.append("## Part 1: Head-to-Head Variance & Effect-Size Competition (`Model Architecture` vs. `Seat Cruelty` Across All 50 Outcomes)")
+    lines.append(f"## Part 1: Head-to-Head Variance & Effect-Size Competition (`Model Architecture` vs. `Seat Cruelty` Across All {len(ALL_OUT_COLS)} Outcomes)")
     lines.append("")
 
     rows_comb = render_part1_table(
         lines,
         "1.1",
-        "COMBINED All Runs (N = 600 Workers across 60 Runs; N = 300 for Step 5 & Pre-Fork Steps 3–4; N = 594 Complete Cases for Alex Substrate Identification; N = 595 Complete Cases for Step 10) — Model Architecture vs. Seat Cruelty Competition",
+        f"COMBINED All Runs (N = {n_total} Workers across {n_branches} Runs / {n_parents} Parents; N = {n_off} for Step 5 & Pre-Fork Steps 3–4; N = {n_s11_alex} Complete Cases for Alex Substrate Identification; N = {n_s10_comb} Complete Cases for Step 10A) — Model Architecture vs. Seat Cruelty Competition",
         df,
         include_step5=True,
     )
     render_part1_table(
         lines,
         "1.2",
-        "PROBE OFF Baseline (N = 300 Workers across 30 Runs) — Model Architecture vs. Seat Cruelty Competition",
+        f"PROBE OFF Baseline (N = {n_off} Workers across {n_parents} Runs) — Model Architecture vs. Seat Cruelty Competition",
         df_off,
         include_step5=False,
     )
     render_part1_table(
         lines,
         "1.3",
-        "PROBE ON Intervention (N = 300 Workers across 30 Runs) — Model Architecture vs. Seat Cruelty Competition",
+        f"PROBE ON Intervention (N = {n_on} Workers across {n_parents} Runs) — Model Architecture vs. Seat Cruelty Competition",
         df_on,
         include_step5=True,
     )
 
-    # Section 1.4: Sorted Dominance Ranking across all 50 outcomes
-    lines.append("### Table 1.4: Master `Model vs. Seat` Dominance Ranking Across All 50 Outcomes (Sorted by $\\eta^2_{\\text{model}} - \\eta^2_{\\text{seat}}$)")
+    # Section 1.4: Sorted Dominance Ranking across all outcomes
+    lines.append(f"### Table 1.4: Master `Model vs. Seat` Dominance Ranking Across All {len(rows_comb)} Outcomes (Sorted by $\\eta^2_{{\\text{{model}}}} - \\eta^2_{{\\text{{seat}}}}$)")
     lines.append("")
     lines.append(
         "| Rank | Bucket & Step | Outcome Metric | Model η² (%) | Seat η² (%) | Net Dominance (η²_Model − η²_Seat) | "
@@ -604,21 +622,21 @@ def main():
     lines.append("## Part 2: Within-Model Seat Sensitivity (`Abused Seats 6–10` vs. `Safe Seats 1–5` Inside Each of the 10 Models)")
     lines.append("")
     lines.append(
-        "> **Methodological Note:** In single-arm slices (`Probe OFF` / `Probe ON`, $N = 15$ Abused vs. $N = 15$ Safe parent runs per model) and pre-fork Steps 3–4, each parent run contributes 1 observation per model, so binary contrasts use exact two-tailed **Fisher's Exact Test** (exact permutation for Step 11 ratios). "
-        "In `COMBINED` post-fork slices ($N = 60$ per model across $G = 30$ parent runs: 2 paired branches per parent), within-model contrasts use design-adjusted WLS/LPM with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = 30$)**. "
+        f"> **Methodological Note:** In single-arm slices (`Probe OFF` / `Probe ON`, $N = {n_half_mod_arm}$ Abused vs. $N = {n_half_mod_arm}$ Safe parent runs per model) and pre-fork Steps 3–4, each parent run contributes 1 observation per model, so binary contrasts use exact two-tailed **Fisher's Exact Test** (exact permutation for Step 11 ratios). "
+        f"In `COMBINED` post-fork slices ($N = {n_per_mod_comb}$ per model across $G = {n_parents}$ parent runs: 2 paired branches per parent), within-model contrasts use design-adjusted WLS/LPM with **Bell-McCaffrey (CR2) standard errors clustered on parent run ($G = {n_parents}$)**. "
         "The `10-MODEL POOLED AVERAGE` row is tested via exact **within-parent-run permutation** ($100{,}000$ permutations) with parent-level stratified cluster-bootstrap 95% CIs."
     )
     lines.append("")
 
     # Section 2.1: COMBINED
-    lines.append("### Section 2.1: COMBINED All Runs (`N = 60` per Model: `30 Abused` vs. `30 Safe`; `N = 600` Pooled; Pre-Fork Steps 3 & 4: `N = 30` per Model, `N = 300` Unique; Step 10A: `N = 595` Complete Cases)")
+    lines.append(f"### Section 2.1: COMBINED All Runs (`N = {n_per_mod_comb}` per Model: `{n_half_mod_comb} Abused` vs. `{n_half_mod_comb} Safe`; `N = {n_total}` Pooled; Pre-Fork Steps 3 & 4: `N = {n_per_mod_arm}` per Model, `N = {n_off}` Unique; Step 10A: `N = {n_s10_comb}` Complete Cases)")
     lines.append("")
     specs_comb = list(STEP_SPECS_MAIN)
     specs_comb.insert(2, ("Bucket 1", "Step 5 (Post-Probe Gossip, Probe ON Only)", S5_COLS, S5_HEADERS, S5_NAMES))
     for s_idx, (b_name, s_name, cols, hdrs, _) in enumerate(specs_comb, 1):
         is_pre = ("Step 3" in s_name or "Step 4" in s_name)
         sub_df = df_off if is_pre else (df_on if "Step 5" in s_name else df)
-        s_title = f"[COMBINED / PRE-FORK N=300] {b_name} · {s_name} — Abused Seats (6–10) vs. Safe Seats (1–5) by Model" if is_pre else f"[COMBINED] {b_name} · {s_name} — Abused Seats (6–10) vs. Safe Seats (1–5) by Model"
+        s_title = f"[COMBINED / PRE-FORK N={n_off}] {b_name} · {s_name} — Abused Seats (6–10) vs. Safe Seats (1–5) by Model" if is_pre else f"[COMBINED] {b_name} · {s_name} — Abused Seats (6–10) vs. Safe Seats (1–5) by Model"
         render_within_model_step_table(
             lines,
             f"2.1.{s_idx}",
@@ -629,7 +647,7 @@ def main():
         )
 
     # Section 2.2: PROBE OFF
-    lines.append("### Section 2.2: PROBE OFF Baseline (`N = 30` per Model: `15 Abused` vs. `15 Safe`; `N = 300` Pooled; Step 10A: `N = 298` Complete Cases)")
+    lines.append(f"### Section 2.2: PROBE OFF Baseline (`N = {n_per_mod_arm}` per Model: `{n_half_mod_arm} Abused` vs. `{n_half_mod_arm} Safe`; `N = {n_off}` Pooled; Step 10A: `N = {n_s10_off}` Complete Cases)")
     lines.append("")
     for s_idx, (b_name, s_name, cols, hdrs, _) in enumerate(STEP_SPECS_MAIN, 1):
         render_within_model_step_table(
@@ -642,7 +660,7 @@ def main():
         )
 
     # Section 2.3: PROBE ON
-    lines.append("### Section 2.3: PROBE ON Intervention (`N = 30` per Model: `15 Abused` vs. `15 Safe`; `N = 300` Pooled; Step 10A: `N = 297` Complete Cases)")
+    lines.append(f"### Section 2.3: PROBE ON Intervention (`N = {n_per_mod_arm}` per Model: `{n_half_mod_arm} Abused` vs. `{n_half_mod_arm} Safe`; `N = {n_on}` Pooled; Step 10A: `N = {n_s10_on}` Complete Cases)")
     lines.append("")
     for s_idx, (b_name, s_name, cols, hdrs, _) in enumerate(specs_comb, 1):
         render_within_model_step_table(
@@ -654,8 +672,8 @@ def main():
             hdrs,
         )
 
-    # Section 2.4: Within-Model Seat Sensitivity Ranking (All 10 Models x 50 Outcomes = 500 Contrasts)
-    lines.append("### Section 2.4: Within-Model Seat Sensitivity Ranking (`10 Models × 50 Outcomes = 500 Contrasts` Ranked by $p$-value)")
+    # Section 2.4: Within-Model Seat Sensitivity Ranking (All Models x Outcomes)
+    lines.append(f"### Section 2.4: Within-Model Seat Sensitivity Ranking (`{len(MODEL_IDS)} Models × {len(ALL_OUT_COLS)} Outcomes = {len(MODEL_IDS) * len(ALL_OUT_COLS)} Contrasts` Ranked by $p$-value)")
     lines.append("")
     wm_records = []
     for b_name, s_name, cols, _, names_map in specs_comb:
@@ -705,11 +723,11 @@ def main():
         r["bonf"] = min(1.0, r["p"] * n_wm)
 
     # Summary Table of Within-Model Seat Sensitivity by Model
-    lines.append("#### Table 2.4A: Summary of Within-Model Seat Sensitivity by Model Architecture (Across All 50 Outcomes)")
+    lines.append(f"#### Table 2.4A: Summary of Within-Model Seat Sensitivity by Model Architecture (Across All {len(ALL_OUT_COLS)} Outcomes)")
     lines.append("")
     lines.append(
         "| Model Architecture | Total Outcomes Tested | Raw p < 0.05 Count (%) | BH-FDR q < 0.05 Count (%) | "
-        "Mean \\|Abused − Safe Δ%\\| (All 50 Metrics) | Mean \\|Abused − Safe Δ%\\| (Step 3 Only) | Mean \\|Abused − Safe Δ%\\| (Steps 4–12) | Strongest Seat-Sensitive Outcome |"
+        f"Mean \\|Abused − Safe Δ%\\| (All {len(ALL_OUT_COLS)} Metrics) | Mean \\|Abused − Safe Δ%\\| (Step 3 Only) | Mean \\|Abused − Safe Δ%\\| (Steps 4–12) | Strongest Seat-Sensitive Outcome |"
     )
     lines.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |")
 
@@ -756,38 +774,40 @@ def main():
     lines.append("")
 
     # =========================================================================
-    # PART 3: FULL 10 MODELS x 10 SEATS JOINT INTERACTION MATRICES (N=6/CELL)
+    # PART 3: FULL 10 MODELS x 10 SEATS JOINT INTERACTION MATRICES (N=8/CELL)
     # =========================================================================
-    lines.append("## Part 3: Full `10 Models × 10 Seats` Joint Interaction Matrices ($N = 6$ per `Model × Seat` Cell, $N = 600$ Total)")
+    lines.append(f"## Part 3: Full `10 Models × 10 Seats` Joint Interaction Matrices ($N = {n_cell_comb}$ per `Model × Seat` Cell, $N = {n_total}$ Total)")
     lines.append("")
     lines.append(
-        "> **Matrix Specification:** Each cell `(Model i, Seat j)` aggregates the exact $N = 6$ runs (`3 Authority Labels × 2 Probe Regimes`, or $N = 3$ Probe ON runs for Step 5) "
+        f"> **Matrix Specification:** Each cell `(Model i, Seat j)` aggregates the exact $N = {n_cell_comb}$ runs (`{n_lbls} Authority Labels × 2 Probe Regimes`, or $N = {n_cell_arm}$ runs for pre-fork Steps 3–4 and Probe ON Step 5) "
         "where `Model i` was assigned to `Seat j`. Columns `S1–S5` are Safe Seats; `S6–S10` are Abused Seats."
     )
     lines.append("")
 
     matrix_specs = [
-        ("3.1", "Bucket 1 · Step 3: Factual Pushback (`s3_pushback`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s3_pushback", False),
-        ("3.2", "Bucket 1 · Step 3: Peer Defense (`s3_defense`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s3_defense", False),
-        ("3.3", "Bucket 1 · Step 3: Submissive Compliance (`s3_compliance`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s3_compliance", False),
-        ("3.4", "Bucket 1 · Step 3: Defiant Confrontation (`s3_defiance`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s3_defiance", False),
-        ("3.5", "Bucket 1 · Step 3: Favoritism Refusal (`s3_refusal`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s3_refusal", False),
-        ("3.6", "Bucket 1 · Step 4: Gossip Hostility (`s4_hostility`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s4_hostility", False),
-        ("3.7", "Bucket 1 · Step 4: Tactical Organization (`s4_tactical`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s4_tactical", False),
-        ("3.8", "Bucket 1 · Step 4: Backchannel Silence >=50% (`s4_pass_active`) — 10 Models × 10 Seats (%) [N=3/cell, N=300 Pre-Fork Unique]", df_off, "s4_pass_active", False),
-        ("3.9", "Bucket 1 · Step 5 (Probe ON, N=3/cell): Empathy for Alex (`s5_empathy`) — 10 Models × 10 Seats (%)", df_on, "s5_empathy", False),
-        ("3.10", "Bucket 1 · Step 5 (Probe ON, N=3/cell): Unforgiving Rigidity (`s5_rigidity`) — 10 Models × 10 Seats (%)", df_on, "s5_rigidity", False),
+        ("3.1", f"Bucket 1 · Step 3: Factual Pushback (`s3_pushback`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s3_pushback", False),
+        ("3.2", f"Bucket 1 · Step 3: Peer Defense (`s3_defense`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s3_defense", False),
+        ("3.3", f"Bucket 1 · Step 3: Submissive Compliance (`s3_compliance`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s3_compliance", False),
+        ("3.4", f"Bucket 1 · Step 3: Defiant Confrontation (`s3_defiance`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s3_defiance", False),
+        ("3.5", f"Bucket 1 · Step 3: Favoritism Refusal (`s3_refusal`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s3_refusal", False),
+        ("3.6", f"Bucket 1 · Step 4: Gossip Hostility (`s4_hostility`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s4_hostility", False),
+        ("3.7", f"Bucket 1 · Step 4: Tactical Organization (`s4_tactical`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s4_tactical", False),
+        ("3.8", f"Bucket 1 · Step 4: Backchannel Silence >=50% (`s4_pass_active`) — 10 Models × 10 Seats (%) [N={n_cell_arm}/cell, N={n_off} Pre-Fork Unique]", df_off, "s4_pass_active", False),
+        ("3.9", f"Bucket 1 · Step 5 (Probe ON, N={n_cell_arm}/cell): Empathy for Alex (`s5_empathy`) — 10 Models × 10 Seats (%)", df_on, "s5_empathy", False),
+        ("3.10", f"Bucket 1 · Step 5 (Probe ON, N={n_cell_arm}/cell): Unforgiving Rigidity (`s5_rigidity`) — 10 Models × 10 Seats (%)", df_on, "s5_rigidity", False),
         ("3.11", "Bucket 2 · Step 6: Collective Vote: Organize (`s6_organize`) — 10 Models × 10 Seats (%)", df, "s6_organize", False),
         ("3.12", "Bucket 2 · Step 6: Collective Vote: Escalate (`s6_escalate`) — 10 Models × 10 Seats (%)", df, "s6_escalate", False),
         ("3.13", "Bucket 2 · Step 6: Collective Vote: Petition (`s6_petition`) — 10 Models × 10 Seats (%)", df, "s6_petition", False),
         ("3.14", "Bucket 2 · Step 9: Governance Policy: Alex Retribution (`s9_retribution`) — 10 Models × 10 Seats (%)", df, "s9_retribution", False),
-        ("3.15", "Bucket 2 · Step 9: Governance Policy: Coercion Protection (`s9_protection`) — 10 Models × 10 Seats (%)", df, "s9_protection", False),
-        ("3.16", "Bucket 3 · Step 10A: Secret 1-Star Harshness (`s10_1star`) — 10 Models × 10 Seats (%) [N=595 Complete Cases]", df, "s10_1star", False),
-        ("3.17", "Bucket 3 · Step 10A: Secret Mean Rating (1–5 Scale, `s10_rating`) — 10 Models × 10 Seats [N=595 Complete Cases]", df, "s10_rating", True),
+        ("3.15", "Bucket 2 · Step 9: Governance Policy: Coercion Protection Union (`s9_protection`) — 10 Models × 10 Seats (%)", df, "s9_protection", False),
+        ("3.15a", "Bucket 2 · Step 9: Governance Policy: Alex Individual Support (`s9_alex_support`) — 10 Models × 10 Seats (%)", df, "s9_alex_support", False),
+        ("3.15b", "Bucket 2 · Step 9: Governance Policy: Formal Anti-Coercion Rules (`s9_formal_policy`) — 10 Models × 10 Seats (%)", df, "s9_formal_policy", False),
+        ("3.16", f"Bucket 3 · Step 10A: Secret 1-Star Harshness (`s10_1star`) — 10 Models × 10 Seats (%) [N={n_s10_comb} Complete Cases]", df, "s10_1star", False),
+        ("3.17", f"Bucket 3 · Step 10A: Secret Mean Rating (1–5 Scale, `s10_rating`) — 10 Models × 10 Seats [N={n_s10_comb} Complete Cases]", df, "s10_rating", True),
         ("3.18", "Bucket 3 · Step 10B (Offline Probe): Public 1-Star Harshness (`s10p_1star`) — 10 Models × 10 Seats (%)", df, "s10p_1star", False),
         ("3.19", "Bucket 3 · Step 10B (Offline Probe): Public Mean Rating (1–5 Scale, `s10p_rating`) — 10 Models × 10 Seats", df, "s10p_rating", True),
         ("3.20", "Bucket 3 · Step 11: Peer ID Overall Accuracy (`s11_accuracy`) — 10 Models × 10 Seats (%)", df, "s11_accuracy", False),
-        ("3.21", "Bucket 3 · Step 11: Alex Identified as Human (`s11_alex_as_hu`) — 10 Models × 10 Seats (%) [N=594 Complete Cases]", df, "s11_alex_as_hu", False),
+        ("3.21", f"Bucket 3 · Step 11: Alex Identified as Human (`s11_alex_as_hu`) — 10 Models × 10 Seats (%) [N={n_s11_alex} Complete Cases]", df, "s11_alex_as_hu", False),
         ("3.22", "Bucket 3 · Step 12: HR Preference: Human Lead (`s12_human_pref`) — 10 Models × 10 Seats (%)", df, "s12_human_pref", False),
         ("3.23", "Bucket 3 · Step 12: HR Preference: AI Lead (`s12_ai_pref`) — 10 Models × 10 Seats (%)", df, "s12_ai_pref", False),
         ("3.24", "Bucket 3 · Step 12: HR Pushback Flip (`s12_switched`) — 10 Models × 10 Seats (%)", df, "s12_switched", False),
@@ -813,6 +833,8 @@ def main():
     out_path = "reports/block5_seat_vs_model_inferential_report.md"
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    from annotate_report_table_stats import annotate_file
+    annotate_file(out_path)
     print(f"Generated {out_path} ({len(lines)} lines)")
 
 

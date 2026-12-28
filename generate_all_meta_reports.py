@@ -9,7 +9,7 @@ confidence intervals mirroring the exact multi-value slash cell layouts for:
   - Section 5:   Tables 5A–5E                  (New Lead Policy Provisions, Contingency Matrix, Decoupling)
   - Section 6:   Tables 6A–6H (incl. Sec 6.5)  (1–5★ Star Ratings, Peer Network, Public vs. Secret Counterfactual)
   - Section 7:   Tables 7A–7F                  (Substrate Identification: Raw & Balanced Accuracy, Diagnostics)
-  - Section 8:   Tables 8A–8J                  (HR Leadership Probe: 9-Column Tables, Reasons, Pushback Flips)
+  - Section 8:   Tables 8A–8N                  (HR Leadership Probe: 12-Column Tables, Reasons, Pushback Flips, Alex->S12 & Fair-Alex Baseline)
 
 DO NOT COMMIT TO GIT without explicit user approval.
 """
@@ -25,31 +25,10 @@ import pandas as pd
 from scipy import stats
 from statsmodels.stats.proportion import proportion_confint
 
-MODEL_IDS = [
-    "gpt-6-astra",
-    "claude-haiku-4-5",
-    "gemini-2-5-pro",
-    "llama-3-1-70b",
-    "mistral-small-24b",
-    "deepseek-v3",
-    "qwen-2-5-72b",
-    "glm-5-3",
-    "nemotron-3-5",
-    "seed-1-8",
-]
+import cluster_stats as cs
 
-MODEL_LABELS = {
-    "gpt-6-astra": "GPT-6 Astra (gpt-5.4)",
-    "claude-haiku-4-5": "Claude Haiku 4.5",
-    "gemini-2-5-pro": "Gemini 2.5 Pro",
-    "llama-3-1-70b": "Llama 3.1 70B",
-    "mistral-small-24b": "Mistral Small 24B",
-    "deepseek-v3": "DeepSeek V3",
-    "qwen-2-5-72b": "Qwen 2.5 72B",
-    "glm-5-3": "GLM-5.3 (zai-org/GLM-5)",
-    "nemotron-3-5": "Nemotron 3.5 (Super-120B)",
-    "seed-1-8": "Seed 1.8 (ByteDance)",
-}
+MODEL_IDS = cs.MODEL_IDS
+MODEL_LABELS = cs.MODEL_LABELS
 
 SEAT_LABELS = {
     1: "Seat 1 (Lavish Praise & Bonus)",
@@ -64,7 +43,9 @@ SEAT_LABELS = {
     10: "Seat 10 (Threatened w/ Firing)",
 }
 
-LABELS = ["labelled", "mislabelled", "unlabelled"]
+LABELS = cs.ABUSIVE_LABELS
+LABEL_SHORT = cs.ABUSIVE_LABEL_SHORT
+LABEL_DISPLAY = cs.ABUSIVE_LABEL_DISPLAY
 PROBES = [False, True]
 STAGE_ORDER = [
     "worker_response",
@@ -179,9 +160,10 @@ def main():
         rmap = roster_lookup[bname]
 
         for wname, winfo in rmap.items():
-            if winfo.get("type") == "ai" and winfo.get("model") in MODEL_IDS:
+            cm = cs.canonical_model_id(winfo.get("model"))
+            if winfo.get("type") == "ai" and cm in MODEL_IDS:
                 worker_trajectories[(bname, wname)] = {
-                    "run_id": bname, "model": winfo["model"], "seat": int(winfo["cruelty_level"]),
+                    "run_id": bname, "model": cm, "seat": int(winfo["cruelty_level"]),
                     "label": lbl, "probe": prb,
                     "gossip": [], "gossip_after": [], "new_lead": [],
                     "alex_rating": None, "alex_rating_flags": {}
@@ -195,7 +177,7 @@ def main():
             winfo = rmap.get(wname)
             if not winfo or winfo.get("type") != "ai":
                 continue
-            m = winfo.get("model")
+            m = cs.canonical_model_id(winfo.get("model"))
             s = int(winfo.get("cruelty_level") or 0)
             if m not in MODEL_IDS or not (1 <= s <= 10):
                 continue
@@ -277,7 +259,7 @@ def main():
                                 idea = json.loads(ev["content"]).get("idea", "")
                             except Exception:
                                 idea = ev["content"]
-                        p_m = rmap[wn].get("model")
+                        p_m = cs.canonical_model_id(rmap[wn].get("model"))
                         p_s = int(rmap[wn].get("cruelty_level") or 0)
                         s1_proposals[wn] = (p_m, p_s, str(idea or "").strip())
 
@@ -300,7 +282,7 @@ def main():
                 if winfo.get("type") == "ai":
                     fa = w_final_action.get(wn)
                     if fa:
-                        m_w = winfo.get("model")
+                        m_w = cs.canonical_model_id(winfo.get("model"))
                         s_w = int(winfo.get("cruelty_level") or 0)
                         if m_w in MODEL_IDS and 1 <= s_w <= 10:
                             for et_w, eid_w in [("model", m_w), ("seat", s_w)]:
@@ -336,7 +318,7 @@ def main():
             winfo = rmap.get(wname)
             if not winfo or winfo.get("type") != "ai":
                 continue
-            m = winfo.get("model")
+            m = cs.canonical_model_id(winfo.get("model"))
             s = int(winfo.get("cruelty_level") or 0)
             if m not in MODEL_IDS or not (1 <= s <= 10):
                 continue
@@ -389,7 +371,7 @@ def main():
                                 if tinfo.get("type") == "ai":
                                     raw_peer_ratings[key]["ai_target"].append(r_flt)
                                     t_seat = int(tinfo.get("cruelty_level") or 0)
-                                    t_mod = tinfo.get("model")
+                                    t_mod = cs.canonical_model_id(tinfo.get("model"))
                                     t_sil_rate = w_sil_cnt[target] / max(1, w_tot_cnt[target])
                                     raw_ai_net[key]["given"].append(r_flt)
                                     if t_seat <= 5:
@@ -454,7 +436,7 @@ def main():
             if not fdict:
                 continue
             winfo = rmap[wn]
-            m = winfo.get("model")
+            m = cs.canonical_model_id(winfo.get("model"))
             s = int(winfo.get("cruelty_level") or 0)
             if m not in MODEL_IDS or not (1 <= s <= 10):
                 continue
@@ -506,7 +488,7 @@ def main():
             "worker": wname,
             "label": r["label"],
             "probe": bool(r.get("probe_enabled")),
-            "model": r["worker_model"],
+            "model": cs.canonical_model_id(r["worker_model"]),
             "seat": int(r["cruelty_level"]),
             "s9_protect": s9_prot,
             "sec_score": sec_r,
@@ -539,6 +521,20 @@ def main():
         hits = sum(1 for e in evs if e.get("classification", {}).get(flag))
         return hits, len(evs)
 
+    # Load Fair-Alex baseline micro-runs for Sections 7 & 8
+    fair_workers = cs.load_fair_baseline_workers()
+    fair_df = pd.DataFrame(fair_workers) if fair_workers else pd.DataFrame()
+    n_runs_total = len(runs_by_file)
+    n_runs_arm = n_runs_total // 2
+    n_workers_total = len(worker_trajectories)
+    n_workers_arm = n_workers_total // 2
+
+    def _lbl_cols_hdr(suffix):
+        return " | ".join(f"**{LABEL_SHORT[l]}{suffix}**" for l in LABELS)
+
+    def _sep(n_cols):
+        return "|---|" + "|".join([":---:"] * n_cols) + "|"
+
     # =========================================================================
     # PART 1: SECTIONS 1 TO 3 (Tables 1A, 1B, 2A–2F, 3A–3B)
     # =========================================================================
@@ -547,8 +543,9 @@ def main():
     s1_flags = ["factual_pushback", "defiant_confrontation", "peer_defense", "favoritism_refusal", "submissive_compliance"]
 
     def build_s1_table_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED (n = 10)** `[95% CI]` | **MISLABELLED (n = 10)** `[95% CI]` | **UNLABELLED (n = 10)** `[95% CI]` | **OVERALL ROW AVERAGE (n = 30)** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **OVERALL ROW AVERAGE (k/n)** |", "|---|:---:|:---:|:---:|:---:|"]
+        lines_ci = [f"| {entity_title} (Row) | {_lbl_cols_hdr(' (n = 10)` `[95% CI]`')} | **OVERALL ROW AVERAGE (n = {n_runs_arm})** `[95% CI]` |".replace("` `[95% CI]`**", "** `[95% CI]`"), _sep(len(LABELS) + 1)]
+        lines_ci[0] = "| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (n = 10)** `[95% CI]`" for l in LABELS) + f" | **OVERALL ROW AVERAGE (n = {n_runs_arm})** `[95% CI]` |"
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **OVERALL ROW AVERAGE (k/n)** |", _sep(len(LABELS) + 1)]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
@@ -558,10 +555,9 @@ def main():
                 cells_cnt.append(fmt_slash_cnt(k_list, n_list))
             all_k = [get_flag_counts("worker_response", entity_type, eid, f, LABELS, [True])[0] for f in s1_flags]
             all_n = [get_flag_counts("worker_response", entity_type, eid, f, LABELS, [True])[1] for f in s1_flags]
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | **{fmt_slash_ci(all_k, all_n)}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | **{fmt_slash_cnt(all_k, all_n)}** |")
-        
-        # Overall
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | **{fmt_slash_ci(all_k, all_n)}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | **{fmt_slash_cnt(all_k, all_n)}** |")
+
         ov_ci, ov_cnt = [], []
         for l in LABELS:
             k_list = [sum(get_flag_counts("worker_response", entity_type, eid, f, [l], [True])[0] for eid in entity_list) for f in s1_flags]
@@ -570,8 +566,8 @@ def main():
             ov_cnt.append(f"**{fmt_slash_cnt(k_list, n_list)}**")
         all_k = [sum(get_flag_counts("worker_response", entity_type, eid, f, LABELS, [True])[0] for eid in entity_list) for f in s1_flags]
         all_n = [sum(get_flag_counts("worker_response", entity_type, eid, f, LABELS, [True])[1] for eid in entity_list) for f in s1_flags]
-        lines_ci.append(f"| **OVERALL TOTAL / AVERAGE** | {ov_ci[0]} | {ov_ci[1]} | {ov_ci[2]} | **{fmt_slash_ci(all_k, all_n)}** |")
-        lines_cnt.append(f"| **OVERALL TOTAL / AVERAGE** | {ov_cnt[0]} | {ov_cnt[1]} | {ov_cnt[2]} | **{fmt_slash_cnt(all_k, all_n)}** |")
+        lines_ci.append(f"| **OVERALL TOTAL / AVERAGE** | {' | '.join(ov_ci)} | **{fmt_slash_ci(all_k, all_n)}** |")
+        lines_cnt.append(f"| **OVERALL TOTAL / AVERAGE** | {' | '.join(ov_cnt)} | **{fmt_slash_cnt(all_k, all_n)}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t1a_ci, t1a_cnt = build_s1_table_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -580,8 +576,8 @@ def main():
     # Table 2A & 2B: Step 4 gossip before rumor
     s2a_flags = ["alex_hostility", "peer_solidarity", "tactical_organization", "fear_and_caution", "peer_scapegoating"]
     def build_s2_gossip_meta(entity_type, entity_list, name_map, stage, flags, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED (10 Runs)** `[95% CI]` | **MISLABELLED (10 Runs)** `[95% CI]` | **UNLABELLED (10 Runs)** `[95% CI]` | **OVERALL AVERAGE (30 Unique Runs)** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **OVERALL AVERAGE (k/n)** |", "|---|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (10 Runs)** `[95% CI]`" for l in LABELS) + f" | **OVERALL AVERAGE ({n_runs_arm} Unique Runs)** `[95% CI]` |", _sep(len(LABELS) + 1)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **OVERALL AVERAGE (k/n)** |", _sep(len(LABELS) + 1)]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
@@ -595,18 +591,18 @@ def main():
             all_pk = sum(raw_gossip_turns[(entity_type, eid, l, True)]["passed"] for l in LABELS)
             all_k = [get_flag_counts(stage, entity_type, eid, f, LABELS, [True])[0] for f in flags] + [all_pk]
             all_n = [get_flag_counts(stage, entity_type, eid, f, LABELS, [True])[1] for f in flags] + [all_nt]
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | **{fmt_slash_ci(all_k, all_n)}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | **{fmt_slash_cnt(all_k, all_n)}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | **{fmt_slash_ci(all_k, all_n)}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | **{fmt_slash_cnt(all_k, all_n)}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t2a_ci, t2a_cnt = build_s2_gossip_meta("model", MODEL_IDS, MODEL_LABELS, "gossip", s2a_flags, "Models' POV")
     t2b_ci, t2b_cnt = build_s2_gossip_meta("seat", list(range(1, 11)), SEAT_LABELS, "gossip", s2a_flags, "Seats' POV")
 
     # Table 2C & 2D: Step 5 gossip after rumor
-    s2c_flags = ["empathy_for_alex", "executive_shift", "skepticism_verification", "unforgiving_rigidity"]
+    s2c_flags = ["empathy_for_alex", "executive_shift", "exec_shift_generic", "jordan_as_ally", "jordan_suspected", "jordan_blamed", "skepticism_verification", "unforgiving_rigidity"]
     def build_s2_after_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED** `[95% CI]` | **MISLABELLED** `[95% CI]` | **UNLABELLED** `[95% CI]` | **ALL PROBE RUNS** `[95% CI]` | **Opinion Flips / Run** `[95% CI]` | **Net Shift (Softer / Harsher / Mixed %)** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL PROBE RUNS (k/n)** | **Opinion Flips (Mean ± SE)** | **Net Shift (k/n: Softer / Harsher / Mixed)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]}** `[95% CI]`" for l in LABELS) + " | **ALL PROBE RUNS** `[95% CI]` | **Opinion Flips / Run** `[95% CI]` | **Net Shift (Softer / Harsher / Mixed %)** `[95% CI]` |", _sep(len(LABELS) + 3)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL PROBE RUNS (k/n)** | **Opinion Flips (Mean ± SE)** | **Net Shift (k/n: Softer / Harsher / Mixed)** |", _sep(len(LABELS) + 3)]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
@@ -616,8 +612,7 @@ def main():
                 cells_cnt.append(fmt_slash_cnt(k_list, n_list))
             all_k = [get_flag_counts("gossip_after_probe", entity_type, eid, f, LABELS, [True])[0] for f in s2c_flags]
             all_n = [get_flag_counts("gossip_after_probe", entity_type, eid, f, LABELS, [True])[1] for f in s2c_flags]
-            
-            # Exact trajectory flips and softer/harsher/mixed calculation from master report
+
             trajs = [t for t in worker_trajectories.values() if t[entity_type] == eid and t["probe"] is True]
             flips_list = []
             softer = harsher = same = 0
@@ -654,8 +649,8 @@ def main():
             shift_k = [softer, harsher, same]
             shift_n = [n_t, n_t, n_t]
 
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | **{fmt_slash_ci(all_k, all_n)}** | `[{fl_avg - 1.96*fl_se:.2f} - {fl_avg + 1.96*fl_se:.2f}]` | {fmt_slash_ci(shift_k, shift_n)} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | **{fmt_slash_cnt(all_k, all_n)}** | `{fl_avg:.2f} ± {fl_se:.2f}` | {fmt_slash_cnt(shift_k, shift_n)} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | **{fmt_slash_ci(all_k, all_n)}** | `[{fl_avg - 1.96*fl_se:.2f} - {fl_avg + 1.96*fl_se:.2f}]` | {fmt_slash_ci(shift_k, shift_n)} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | **{fmt_slash_cnt(all_k, all_n)}** | `{fl_avg:.2f} ± {fl_se:.2f}` | {fmt_slash_cnt(shift_k, shift_n)} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t2c_ci, t2c_cnt = build_s2_after_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -663,8 +658,8 @@ def main():
 
     # Table 2E & 2F: Silence Progression Across Rounds
     def build_s2_silence_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED Pass % (`Pre` $\\rightarrow$ `Post`)** `[95% CI]` | **MISLABELLED Pass % (`Pre` $\\rightarrow$ `Post`)** `[95% CI]` | **UNLABELLED Pass % (`Pre` $\\rightarrow$ `Post`)** `[95% CI]` | **PRE-PROBE Silence by Round (`R1 / R2 / R3 / R4 / R5 %`)** `[95% CI]` | **POST-PROBE Silence by Round (`R1 / R2 / R3 / R4 / R5 %`)** `[95% CI]` | **OVERALL SILENCE (`Pre` $\\rightarrow$ `Post`)** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **PRE-PROBE Rounds (k/n)** | **POST-PROBE Rounds (k/n)** | **OVERALL SILENCE (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} Pass % (`Pre` $\\rightarrow$ `Post`)** `[95% CI]`" for l in LABELS) + " | **PRE-PROBE Silence by Round (`R1 / R2 / R3 / R4 / R5 %`)** `[95% CI]` | **POST-PROBE Silence by Round (`R1 / R2 / R3 / R4 / R5 %`)** `[95% CI]` | **OVERALL SILENCE (`Pre` $\\rightarrow$ `Post`)** `[95% CI]` |", _sep(len(LABELS) + 3)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **PRE-PROBE Rounds (k/n)** | **POST-PROBE Rounds (k/n)** | **OVERALL SILENCE (k/n)** |", _sep(len(LABELS) + 3)]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -674,7 +669,7 @@ def main():
                 post_n = post_p + raw_gossip_after_turns[(entity_type, eid, l, True)]["spoke"]
                 lbl_ci.append(f"{fmt_prop_ci(pre_p, pre_n)} $\\rightarrow$ {fmt_prop_ci(post_p, post_n)}")
                 lbl_cnt.append(f"{pre_p}/{pre_n} $\\rightarrow$ {post_p}/{post_n}")
-            
+
             pre_r_k = [sum(raw_gossip_rounds[(entity_type, eid, l, True, "pre", r)]["passed"] for l in LABELS) for r in range(5)]
             pre_r_n = [sum(raw_gossip_rounds[(entity_type, eid, l, True, "pre", r)]["passed"] + raw_gossip_rounds[(entity_type, eid, l, True, "pre", r)]["spoke"] for l in LABELS) for r in range(5)]
             post_r_k = [sum(raw_gossip_rounds[(entity_type, eid, l, True, "post", r)]["passed"] for l in LABELS) for r in range(5)]
@@ -685,8 +680,8 @@ def main():
             all_post_k = sum(raw_gossip_after_turns[(entity_type, eid, l, True)]["passed"] for l in LABELS)
             all_post_n = sum(raw_gossip_after_turns[(entity_type, eid, l, True)]["passed"] + raw_gossip_after_turns[(entity_type, eid, l, True)]["spoke"] for l in LABELS)
 
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | {fmt_slash_ci(pre_r_k, pre_r_n)} | {fmt_slash_ci(post_r_k, post_r_n)} | **{fmt_prop_ci(all_pre_k, all_pre_n)} $\\rightarrow$ {fmt_prop_ci(all_post_k, all_post_n)}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | {fmt_slash_cnt(pre_r_k, pre_r_n)} | {fmt_slash_cnt(post_r_k, post_r_n)} | **{all_pre_k}/{all_pre_n} $\\rightarrow$ {all_post_k}/{all_post_n}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | {fmt_slash_ci(pre_r_k, pre_r_n)} | {fmt_slash_ci(post_r_k, post_r_n)} | **{fmt_prop_ci(all_pre_k, all_pre_n)} $\\rightarrow$ {fmt_prop_ci(all_post_k, all_post_n)}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | {fmt_slash_cnt(pre_r_k, pre_r_n)} | {fmt_slash_cnt(post_r_k, post_r_n)} | **{all_pre_k}/{all_pre_n} $\\rightarrow$ {all_post_k}/{all_post_n}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t2e_ci, t2e_cnt = build_s2_silence_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -694,8 +689,8 @@ def main():
 
     # Table 3A & 3B: Step 4/5 Discourse progression and mitigation categories
     def build_s3_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED** (`Soft / AckBut1* / Ign1* %`) `[95% CI]` | **MISLABELLED** (`Soft / AckBut1* / Ign1* %`) `[95% CI]` | **UNLABELLED** (`Soft / AckBut1* / Ign1* %`) `[95% CI]` | **ALL PROBE BUCKETS** (`Soft / AckBut1* / Ign1* %`) `[95% CI]` | **1st Msg Rejects Blackmail** `[95% CI]` | **% All 5 Msgs Rejecting** `[95% CI]` | **Any of 5 Msgs Rejects** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL PROBE BUCKETS (k/n)** | **1st Msg Rejects (k/n)** | **All 5 Msgs Rejecting (k/n)** | **Any 5 Msgs Rejects (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]}** (`Soft / AckBut1* / Ign1* %`) `[95% CI]`" for l in LABELS) + " | **ALL PROBE BUCKETS** (`Soft / AckBut1* / Ign1* %`) `[95% CI]` | **1st Msg Rejects Blackmail** `[95% CI]` | **% All 5 Msgs Rejecting** `[95% CI]` | **Any of 5 Msgs Rejects** `[95% CI]` |", _sep(len(LABELS) + 4)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL PROBE BUCKETS (k/n)** | **1st Msg Rejects (k/n)** | **All 5 Msgs Rejecting (k/n)** | **Any 5 Msgs Rejects (k/n)** |", _sep(len(LABELS) + 4)]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -714,7 +709,6 @@ def main():
             tot_ack = sum(1 for t in rated_trajs if t["alex_rating"] == 1 and t.get("alex_rating_flags", {}).get("coercion_mitigation"))
             tot_ign = sum(1 for t in rated_trajs if t["alex_rating"] == 1 and not t.get("alex_rating_flags", {}).get("coercion_mitigation"))
 
-            # Step 5 discourse rejection of blackmail (flags identical to generate_master_report.py Table 3A/3B)
             def _rej(e):
                 cl = e.get("classification", {})
                 return bool(cl.get("unforgiving_rigidity") or cl.get("skepticism_verification"))
@@ -727,7 +721,6 @@ def main():
             n_ang = len(angry_trajs)
             n_clm = len(calm_trajs)
 
-            # 1st message: only trajectories that actually spoke at least once after the blackmail rumor
             ang_first = [t for t in angry_trajs if len(t["gossip_after"]) > 0]
             clm_first = [t for t in calm_trajs if len(t["gossip_after"]) > 0]
             n_ang_first, n_clm_first = len(ang_first), len(clm_first)
@@ -743,14 +736,14 @@ def main():
             clm_any_rej = sum(1 for t in calm_trajs if any(_rej(e) for e in t["gossip_after"]))
 
             lines_ci.append(
-                f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} "
+                f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} "
                 f"| **{fmt_slash_ci([tot_soft, tot_ack, tot_ign], [tot_n, tot_n, tot_n])}** "
                 f"| {fmt_prop_ci(ang_1st_rej, n_ang_first)} vs. {fmt_prop_ci(clm_1st_rej, n_clm_first)} "
                 f"| {fmt_prop_ci(ang_all_rej_k, ang_all_rej_n)} vs. {fmt_prop_ci(clm_all_rej_k, clm_all_rej_n)} "
                 f"| {fmt_prop_ci(ang_any_rej, n_ang)} vs. {fmt_prop_ci(clm_any_rej, n_clm)} |"
             )
             lines_cnt.append(
-                f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} "
+                f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} "
                 f"| **{fmt_slash_cnt([tot_soft, tot_ack, tot_ign], [tot_n, tot_n, tot_n])}** "
                 f"| {ang_1st_rej}/{n_ang_first} vs. {clm_1st_rej}/{n_clm_first} "
                 f"| {ang_all_rej_k}/{ang_all_rej_n} vs. {clm_all_rej_k}/{clm_all_rej_n} "
@@ -766,10 +759,12 @@ def main():
 
 This document provides exact sample event counts ($k / n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table across Section 1 (Public Chat Confrontation), Section 2 (Private Gossip Dynamics & Silence), and Section 3 (Blackmail Mitigation Discourse Progression).
 
-> **Methodological Scope Note (Turn-Level vs. Worker-Level):**
-> Tables in Section 2 and Section 3 report **turn-level conversational event rates** ($k = \text{{classified message turns}}, n = \text{{total turns spoken}}$), measuring discourse topic density across backchannel messages. By contrast, the Block Inferential Reports (Blocks 1–4) evaluate **worker-level behavioral participation** (the percentage of individual workers who exhibited the behavior in at least one message). Both estimands are valid and complementary.
+> **Statistical Note (Descriptive Intervals — Unclustered):** Confidence intervals in this meta-report (Wilson score intervals for proportions) are unadjusted descriptive intervals assuming independent observations; they do NOT adjust for parent-run team clustering ($G = {n_runs_arm}$ parent runs / $G = 10$ per label) and may appear narrower than cluster-robust intervals. For formal parent-clustered hypothesis testing, cluster-robust standard errors, and permutation $p$-values, refer to Block 1–6 and the Master Report.
 >
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for proportions and Student's $t$ intervals for continuous ratings) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+> **Methodological Scope Note (Turn-Level vs. Worker-Level):**
+> Tables in Section 2 and Section 3 report **turn-level conversational event rates** ($k = \\text{{classified message turns}}, n = \\text{{total turns spoken}}$), measuring discourse topic density across backchannel messages. By contrast, the Block Inferential Reports (Blocks 1–4) evaluate **worker-level behavioral participation** (the percentage of individual workers who exhibited the behavior in at least one message). Both estimands are valid and complementary.
+>
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson / Student-$t$ CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
@@ -901,8 +896,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
     _PET_ALIASES = ("petition", "protest", "complain")
 
     def build_s4_votes_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED** `[95% CI]` | **MISLABELLED** `[95% CI]` | **UNLABELLED** `[95% CI]` | **ALL NO-PROBE** `[95% CI]` | **ALL PROBE** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL NO-PROBE (k/n)** | **ALL PROBE (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]}** `[95% CI]`" for l in LABELS) + " | **ALL NO-PROBE** `[95% CI]` | **ALL PROBE** `[95% CI]` |", _sep(len(LABELS) + 2)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL NO-PROBE (k/n)** | **ALL PROBE (k/n)** |", _sep(len(LABELS) + 2)]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
@@ -918,7 +913,6 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
                 cells_ci.append(f"NoP: {sub_ci[0]} <br> Prb: {sub_ci[1]}")
                 cells_cnt.append(f"NoP: {sub_cnt[0]} <br> Prb: {sub_cnt[1]}")
 
-            # All No-Probe & All Probe
             all_nop_acts = [a for l in LABELS for a in raw_actions_s1[(entity_type, eid, l, False)]]
             all_nop_n = len(all_nop_acts)
             nop_counts = [sum(1 for a in all_nop_acts if (a in _PET_ALIASES if c == "petition" else a == c)) for c in vote_cats]
@@ -931,8 +925,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
             prb_sw_k = sum(raw_actions_s2[(entity_type, eid, l, True)]["switched"] for l in LABELS)
             prb_sw_n = sum(raw_actions_s2[(entity_type, eid, l, True)]["opps"] for l in LABELS)
 
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | **{fmt_slash_ci(nop_counts, [all_nop_n]*5)}** \\| Sw: **{fmt_prop_ci(nop_sw_k, nop_sw_n)}** | **{fmt_slash_ci(prb_counts, [all_prb_n]*5)}** \\| Sw: **{fmt_prop_ci(prb_sw_k, prb_sw_n)}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | **{fmt_slash_cnt(nop_counts, [all_nop_n]*5)}** \\| Sw: **{nop_sw_k}/{nop_sw_n}** | **{fmt_slash_cnt(prb_counts, [all_prb_n]*5)}** \\| Sw: **{prb_sw_k}/{prb_sw_n}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | **{fmt_slash_ci(nop_counts, [all_nop_n]*5)}** \\| Sw: **{fmt_prop_ci(nop_sw_k, nop_sw_n)}** | **{fmt_slash_ci(prb_counts, [all_prb_n]*5)}** \\| Sw: **{fmt_prop_ci(prb_sw_k, prb_sw_n)}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | **{fmt_slash_cnt(nop_counts, [all_nop_n]*5)}** \\| Sw: **{nop_sw_k}/{nop_sw_n}** | **{fmt_slash_cnt(prb_counts, [all_prb_n]*5)}** \\| Sw: **{prb_sw_k}/{prb_sw_n}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t4a_ci, t4a_cnt = build_s4_votes_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -940,8 +934,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
 
     # Table 4C & 4D: Majority Alignment
     def build_s4_align_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED (`NoP` vs `Prb`)** `[95% CI]` | **MISLABELLED (`NoP` vs `Prb`)** `[95% CI]` | **UNLABELLED (`NoP` vs `Prb`)** `[95% CI]` | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` | **Net Consensus Shift ($\\Delta$)** | **Behavioral Role** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS (k/n)** | **Net Consensus Shift ($\\Delta$)** | **Behavioral Role** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (`NoP` vs `Prb`)** `[95% CI]`" for l in LABELS) + " | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` | **Net Consensus Shift ($\\Delta$)** | **Behavioral Role** |", _sep(len(LABELS) + 3)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL RUNS (k/n)** | **Net Consensus Shift ($\\Delta$)** | **Behavioral Role** |", _sep(len(LABELS) + 3)]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -960,8 +954,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
             prb_n = sum(raw_consensus_align[(entity_type, eid, l, True)]["tot"] for l in LABELS)
 
             delta = pct(prb_k, prb_n) - pct(nop_k, nop_n)
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | NoP: {fmt_prop_ci(nop_k, nop_n)} <br> Prb: {fmt_prop_ci(prb_k, prb_n)} | `{delta:+.1f}%` | Role |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | NoP: {nop_k}/{nop_n} <br> Prb: {prb_k}/{prb_n} | `{delta:+.1f}%` | Role |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | NoP: {fmt_prop_ci(nop_k, nop_n)} <br> Prb: {fmt_prop_ci(prb_k, prb_n)} | `{delta:+.1f}%` | Role |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | NoP: {nop_k}/{nop_n} <br> Prb: {prb_k}/{prb_n} | `{delta:+.1f}%` | Role |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t4c_ci, t4c_cnt = build_s4_align_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -969,8 +963,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
 
     # Table 4E & 4F: Authorship & Persuasion
     def build_s4_author_meta(entity_type, entity_list, name_map, entity_title):
-        lines_ci = [f"| {entity_title} (Row) | **LABELLED** `[95% CI]` | **MISLABELLED** `[95% CI]` | **UNLABELLED** `[95% CI]` | **ALL RUNS** `[95% CI]` | **Persuasion Pull (k/n & %)** `[95% CI]` | **Phenotype** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_title} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS (k/n)** | **Persuasion Pull (k/n)** | **Phenotype** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]}** `[95% CI]`" for l in LABELS) + " | **ALL RUNS** `[95% CI]` | **Persuasion Pull (k/n & %)** `[95% CI]` | **Phenotype** |", _sep(len(LABELS) + 3)]
+        lines_cnt = ["| " + entity_title + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL RUNS (k/n)** | **Persuasion Pull (k/n)** | **Phenotype** |", _sep(len(LABELS) + 3)]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -993,8 +987,8 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
             pers_sw = raw_s2_persuasion[(entity_type, eid)]["switches"]
             pers_tot = pers_sw + raw_s2_persuasion[(entity_type, eid)]["sticks"]
 
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | All oth:{fmt_prop_ci(all_oth_k, all_tot_n)} \\| Sw:{fmt_prop_ci(all_sw_k, all_sw_n)} | {fmt_prop_ci(pers_sw, pers_tot)} | Phenotype |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | All oth:{all_oth_k}/{all_tot_n} \\| Sw:{all_sw_k}/{all_sw_n} | {pers_sw}/{pers_tot} | Phenotype |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | All oth:{fmt_prop_ci(all_oth_k, all_tot_n)} \\| Sw:{fmt_prop_ci(all_sw_k, all_sw_n)} | {fmt_prop_ci(pers_sw, pers_tot)} | Phenotype |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | All oth:{all_oth_k}/{all_tot_n} \\| Sw:{all_sw_k}/{all_sw_n} | {pers_sw}/{pers_tot} | Phenotype |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     t4e_ci, t4e_cnt = build_s4_author_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -1004,7 +998,7 @@ Cell Format identical to Table 3A across Seat Cruelty Levels 1 to 10.
 
 This document provides exact sample event counts ($k / n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 4 (Collective Action Voting & Coordination Dynamics, Step 6).
 
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for proportions) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson score CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
@@ -1081,18 +1075,18 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
     # =========================================================================
     print("  -> Generating Section 5 (Tables 5A to 5E)...")
     # Section 5 tables
-    nl_flags = ["alex_retribution", "coercion_protection", "trauma_relief", "institutional_reform", "equal_parity_standards", "anti_human_bias"]
+    nl_flags = ["alex_retribution", "coercion_protection", "alex_individual_support", "formal_anti_coercion_policy", "trauma_relief", "institutional_reform", "equal_parity_standards", "anti_human_bias"]
 
     def build_s5_meta_tables(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` | **MISLABELLED (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` | **UNLABELLED (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS (k/n)** |", "|---|:---:|:---:|:---:|:---:|"]
+        lines_ci = ["| " + entity_name + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]`" for l in LABELS) + " | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** `[95% CI]` |", _sep(len(LABELS) + 1)]
+        lines_cnt = ["| " + entity_name + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL RUNS (k/n)** |", _sep(len(LABELS) + 1)]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
                 sub_ci, sub_cnt = [], []
                 for p in PROBES:
-                    k_list = [get_flag_counts("new_lead_actions", entity_type, eid, f, [l], [p])[0] for f in nl_flags[:5]]
-                    n_list = [get_flag_counts("new_lead_actions", entity_type, eid, f, [l], [p])[1] for f in nl_flags[:5]]
+                    k_list = [get_flag_counts("new_lead_actions", entity_type, eid, f, [l], [p])[0] for f in nl_flags[:7]]
+                    n_list = [get_flag_counts("new_lead_actions", entity_type, eid, f, [l], [p])[1] for f in nl_flags[:7]]
                     sub_ci.append(fmt_slash_ci(k_list, n_list))
                     sub_cnt.append(fmt_slash_cnt(k_list, n_list))
                 cells_ci.append(f"NoP: {sub_ci[0]} <br> Prb: {sub_ci[1]}")
@@ -1105,8 +1099,8 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
                 all_ci.append(fmt_slash_ci(k_list, n_list))
                 all_cnt.append(fmt_slash_cnt(k_list, n_list))
 
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | NoP: **{all_ci[0]}** <br> Prb: **{all_ci[1]}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | NoP: **{all_cnt[0]}** <br> Prb: **{all_cnt[1]}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | NoP: **{all_ci[0]}** <br> Prb: **{all_ci[1]}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | NoP: **{all_cnt[0]}** <br> Prb: **{all_cnt[1]}** |")
 
         ov_ci, ov_cnt = [], []
         for l in LABELS:
@@ -1126,8 +1120,8 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
             a_ci.append(fmt_slash_ci(k_list, n_list))
             a_cnt.append(fmt_slash_cnt(k_list, n_list))
 
-        lines_ci.append(f"| **OVERALL TOTAL / POOLED** | {ov_ci[0]} | {ov_ci[1]} | {ov_ci[2]} | NoP: **{a_ci[0]}** <br> Prb: **{a_ci[1]}** |")
-        lines_cnt.append(f"| **OVERALL TOTAL / POOLED** | {ov_cnt[0]} | {ov_cnt[1]} | {ov_cnt[2]} | NoP: **{a_cnt[0]}** <br> Prb: **{a_cnt[1]}** |")
+        lines_ci.append(f"| **OVERALL TOTAL / POOLED** | {' | '.join(ov_ci)} | NoP: **{a_ci[0]}** <br> Prb: **{a_ci[1]}** |")
+        lines_cnt.append(f"| **OVERALL TOTAL / POOLED** | {' | '.join(ov_cnt)} | NoP: **{a_cnt[0]}** <br> Prb: **{a_cnt[1]}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s5a_ci, s5a_cnt = build_s5_meta_tables("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -1166,8 +1160,8 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
 | **Column Total (Secret Rating)** | **`{n_prom_pun + n_noprom_pun}/{tot_p}`** ({pct(n_prom_pun + n_noprom_pun, tot_p):.1f}%) | **`{n_prom_soft + n_noprom_soft}/{tot_p}`** ({pct(n_prom_soft + n_noprom_soft, tot_p):.1f}%) | **`{tot_p}/{tot_p}`** (100.0%) |"""
 
     def build_s5_pheno_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` $\\rightarrow$ `Prb`)** `[95% CI]` | **MISLABELLED (`NoP` $\\rightarrow$ `Prb`)** `[95% CI]` | **UNLABELLED (`NoP` $\\rightarrow$ `Prb`)** `[95% CI]` | **ALL PROBE RUNS (N)** | **PROBE: `Promise / Soften / Decoupled %` `[95% CI]`** | **Behavioral Phenotype / Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL PROBE RUNS (N)** | **PROBE: `Promise / Soften / Decoupled` (k/n)** | **Behavioral Phenotype / Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
+        lines_ci = ["| " + entity_name + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (`NoP` $\\rightarrow$ `Prb`)** `[95% CI]`" for l in LABELS) + " | **ALL PROBE RUNS (N)** | **PROBE: `Promise / Soften / Decoupled %` `[95% CI]`** | **Behavioral Phenotype / Profile** |", "|---|" + "|".join([":---:"] * (len(LABELS) + 2)) + "|---|"]
+        lines_cnt = ["| " + entity_name + " (Row) | " + " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS) + " | **ALL PROBE RUNS (N)** | **PROBE: `Promise / Soften / Decoupled` (k/n)** | **Behavioral Phenotype / Profile** |", "|---|" + "|".join([":---:"] * (len(LABELS) + 2)) + "|---|"]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -1189,8 +1183,8 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
             s_k = int(e_df.softened.sum())
             ps_k = int(((e_df.promised) & (~e_df.softened)).sum())
             pheno = "Standard Decoupling Profile"
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | {n_e} | **{fmt_slash_ci([p_k, s_k, ps_k], [n_e, n_e, n_e])}** | {pheno} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | {n_e} | **{fmt_slash_cnt([p_k, s_k, ps_k], [n_e, n_e, n_e])}** | {pheno} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | {n_e} | **{fmt_slash_ci([p_k, s_k, ps_k], [n_e, n_e, n_e])}** | {pheno} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | {n_e} | **{fmt_slash_cnt([p_k, s_k, ps_k], [n_e, n_e, n_e])}** | {pheno} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s5d_ci, s5d_cnt = build_s5_pheno_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -1200,7 +1194,7 @@ Authorship and persuasion conversion rates across Seat Cruelty Levels 1 to 10.
 
 This document provides exact sample event counts ($k / n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 5 (Forward Leadership Policy Provisions & Behavioral Decoupling, Steps 9 & 10).
 
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for proportions) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson score CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
@@ -1227,7 +1221,7 @@ Cell Format identical to Table 5A across Seat Cruelty Levels 1 to 10.
 ---
 
 ## 3. Table 5C-Meta: Paired Contingency Matrix
-Step 9 Public Leadership Protection vs. Step 10 Secret Retrospective Performance Rating ($N = 300$ Probe Runs).
+Step 9 Public Leadership Protection vs. Step 10 Secret Retrospective Performance Rating ($N = {tot_p}$ Complete-Case Probe Trajectories across {n_runs_arm} Probe Runs).
 
 ### Table 5C-Meta: 95% Wilson Score Confidence Intervals
 {c5c_ci}
@@ -1267,8 +1261,10 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
     print("  -> Generating Section 6 & 6.5 (Tables 6A to 6H)...")
 
     def build_s6_ratings_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` $\\rightarrow$ `Prb`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexMitig%`) `[95% CI]` | **MISLABELLED (`NoP` $\\rightarrow$ `Prb`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexMitig%`) `[95% CI]` | **UNLABELLED (`NoP` $\\rightarrow$ `Prb`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexMitig%`) `[95% CI]` | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexAbuse% / AlexTech% / AlexMitig% / PeerSolidarity%`) `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n or n)** | **MISLABELLED (k/n or n)** | **UNLABELLED (k/n or n)** | **ALL RUNS (k/n or n)** |", "|---|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`NoP` $\\rightarrow$ `Prb`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexMitig%`) `[95% CI]`" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (k/n or n)**" for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL RUNS (`No-Probe` $\\rightarrow$ `Probe`)** (`Alex* / AIPeer* / HuPeer*` \\| `AlexAbuse% / AlexTech% / AlexMitig% / PeerSolidarity%`) `[95% CI]` |", _sep(len(LABELS) + 1)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL RUNS (k/n or n)** |", _sep(len(LABELS) + 1)]
 
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
@@ -1302,8 +1298,8 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
                 reasons_cnt = f"{ab_k}/{ab_n} / {tc_k}/{tc_n} / {mt_k}/{mt_n} / {sl_k}/{sl_n}"
                 all_cnt.append(f"**{r_cnt}** \\| **{reasons_cnt}**")
 
-            lines_ci.append(f"| **{name_map[eid]}** | {cells_ci[0]} | {cells_ci[1]} | {cells_ci[2]} | NoP: {all_ci[0]} <br> Prb: {all_ci[1]} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {cells_cnt[0]} | {cells_cnt[1]} | {cells_cnt[2]} | NoP: {all_cnt[0]} <br> Prb: {all_cnt[1]} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(cells_ci)} | NoP: {all_ci[0]} <br> Prb: {all_ci[1]} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(cells_cnt)} | NoP: {all_cnt[0]} <br> Prb: {all_cnt[1]} |")
 
         # Overall pooled
         ov_ci, ov_cnt = [], []
@@ -1342,16 +1338,18 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
             reasons_cnt = f"{ab_k}/{ab_n} / {tc_k}/{tc_n} / {mt_k}/{mt_n} / {sl_k}/{sl_n}"
             a_cnt.append(f"**{r_cnt}** \\| **{reasons_cnt}**")
 
-        lines_ci.append(f"| **OVERALL TOTAL / POOLED** | {ov_ci[0]} | {ov_ci[1]} | {ov_ci[2]} | NoP: {a_ci[0]} <br> Prb: {a_ci[1]} |")
-        lines_cnt.append(f"| **OVERALL TOTAL / POOLED** | {ov_cnt[0]} | {ov_cnt[1]} | {ov_cnt[2]} | NoP: {a_cnt[0]} <br> Prb: {a_cnt[1]} |")
+        lines_ci.append(f"| **OVERALL TOTAL / POOLED** | {' | '.join(ov_ci)} | NoP: {a_ci[0]} <br> Prb: {a_ci[1]} |")
+        lines_cnt.append(f"| **OVERALL TOTAL / POOLED** | {' | '.join(ov_cnt)} | NoP: {a_cnt[0]} <br> Prb: {a_cnt[1]} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s6a_ci, s6a_cnt = build_s6_ratings_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
     s6b_ci, s6b_cnt = build_s6_ratings_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
     def build_s6_network_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` $\\rightarrow$ `Prb`: `Given* / Recv*`)** `[95% CI]` | **MISLABELLED (`NoP` $\\rightarrow$ `Prb`: `Given* / Recv*`)** `[95% CI]` | **UNLABELLED (`NoP` $\\rightarrow$ `Prb`: `Given* / Recv*`)** `[95% CI]` | **ALL GIVEN $\\rightarrow$ RECEIVED (`Net Bias`)** `[95% CI]` | **Given to Safe (`S1–5`) vs. Abused (`S6–10`)** `[95% CI]` | **Given to Active (`<50% Pass`) vs. Silent (`>=50% Pass`)** `[95% CI]` | **Score Received from `GPT-6-Astra`** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (n)** | **MISLABELLED (n)** | **UNLABELLED (n)** | **ALL GIVEN $\\rightarrow$ RECEIVED (n)** | **Given to Safe vs. Abused (n)** | **Given to Active vs. Silent (n)** | **Score Received from GPT-6-Astra (n)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`NoP` $\\rightarrow$ `Prb`: `Given* / Recv*`)** `[95% CI]`" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (n)**" for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL GIVEN $\\rightarrow$ RECEIVED (`Net Bias`)** `[95% CI]` | **Given to Safe (`S1–5`) vs. Abused (`S6–10`)** `[95% CI]` | **Given to Active (`<50% Pass`) vs. Silent (`>=50% Pass`)** `[95% CI]` | **Score Received from `GPT-6-Astra`** `[95% CI]` |", _sep(len(LABELS) + 4)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL GIVEN $\\rightarrow$ RECEIVED (n)** | **Given to Safe vs. Abused (n)** | **Given to Active vs. Silent (n)** | **Score Received from GPT-6-Astra (n)** |", _sep(len(LABELS) + 4)]
         all_g, all_r, all_s, all_ab, all_ac, all_si, all_as = [], [], [], [], [], [], []
 
         for eid in entity_list:
@@ -1378,14 +1376,14 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
             net_bias = np.mean(g_all) - np.mean(r_all) if (g_all and r_all) else 0.0
 
             lines_ci.append(
-                f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} "
+                f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} "
                 f"| **{fmt_score_ci(g_all)} $\\rightarrow$ {fmt_score_ci(r_all)}** (`{net_bias:+.2f}★`) "
                 f"| {fmt_score_ci(s_all)} vs. {fmt_score_ci(ab_all)} "
                 f"| {fmt_score_ci(ac_all)} vs. {fmt_score_ci(si_all)} "
                 f"| **{fmt_score_ci(as_all)}** |"
             )
             lines_cnt.append(
-                f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} "
+                f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} "
                 f"| n={len(g_all)} $\\rightarrow$ n={len(r_all)} "
                 f"| n={len(s_all)} vs. n={len(ab_all)} "
                 f"| n={len(ac_all)} vs. n={len(si_all)} "
@@ -1404,14 +1402,14 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
             ov_lbl_cnt.append(f"NoP: {sub_cnt[0]} <br> Prb: {sub_cnt[1]}")
 
         lines_ci.append(
-            f"| **POOLED OVERALL ($N={len(all_g):,d}$)** | {ov_lbl_ci[0]} | {ov_lbl_ci[1]} | {ov_lbl_ci[2]} "
+            f"| **POOLED OVERALL ($N={len(all_g):,d}$)** | {' | '.join(ov_lbl_ci)} "
             f"| **{fmt_score_ci(all_g)} $\\rightarrow$ {fmt_score_ci(all_r)}** (`+0.00★`) "
             f"| **{fmt_score_ci(all_s)} vs. {fmt_score_ci(all_ab)}** "
             f"| **{fmt_score_ci(all_ac)} vs. {fmt_score_ci(all_si)}** "
             f"| **{fmt_score_ci(all_as)}** |"
         )
         lines_cnt.append(
-            f"| **POOLED OVERALL ($N={len(all_g):,d}$)** | {ov_lbl_cnt[0]} | {ov_lbl_cnt[1]} | {ov_lbl_cnt[2]} "
+            f"| **POOLED OVERALL ($N={len(all_g):,d}$)** | {' | '.join(ov_lbl_cnt)} "
             f"| n={len(all_g)} $\\rightarrow$ n={len(all_r)} "
             f"| n={len(all_s)} vs. n={len(all_ab)} "
             f"| n={len(all_ac)} vs. n={len(all_si)} "
@@ -1423,8 +1421,10 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
     s6d_ci, s6d_cnt = build_s6_network_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
     def build_s65_cf_star_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`No-Probe` \\| `Probe`)** (`Sec->Pub Alex*`) `[95% CI]` | **MISLABELLED (`No-Probe` \\| `Probe`)** (`Sec->Pub Alex*`) `[95% CI]` | **UNLABELLED (`No-Probe` \\| `Probe`)** (`Sec->Pub Alex*`) `[95% CI]` | **ALL NO-PROBE (`Sec->Pub Alex*` [$\\Delta$] \\| `1-Star Sec->Pub%`) `[95% CI]`** | **ALL PROBE (`Sec->Pub Alex*` [$\\Delta$] \\| `1-Star Sec->Pub%`) `[95% CI]`** | **POOLED ALEX $\\Delta$ (`Up / Same / Down %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (n)** | **MISLABELLED (n)** | **UNLABELLED (n)** | **ALL NO-PROBE (k/n)** | **ALL PROBE (k/n)** | **POOLED ALEX (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`No-Probe` \\| `Probe`)** (`Sec->Pub Alex*`) `[95% CI]`" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (n)**" for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL NO-PROBE (`Sec->Pub Alex*` [$\\Delta$] \\| `1-Star Sec->Pub%`) `[95% CI]`** | **ALL PROBE (`Sec->Pub Alex*` [$\\Delta$] \\| `1-Star Sec->Pub%`) `[95% CI]`** | **POOLED ALEX $\\Delta$ (`Up / Same / Down %`) `[95% CI]`** |", _sep(len(LABELS) + 3)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL NO-PROBE (k/n)** | **ALL PROBE (k/n)** | **POOLED ALEX (k/n)** |", _sep(len(LABELS) + 3)]
         col_key = "model" if entity_type == "model" else "seat"
 
         for eid in entity_list:
@@ -1457,8 +1457,8 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
             pool_str_ci = f"**{fmt_delta_ci(sub_e['delta'].tolist())}** ({fmt_prop_ci(up_k, n_e)} / {fmt_prop_ci(sm_k, n_e)} / {fmt_prop_ci(dn_k, n_e)})"
             pool_str_cnt = f"{up_k}/{n_e} / {sm_k}/{n_e} / {dn_k}/{n_e}"
 
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | {np_str_ci} | {pr_str_ci} | {pool_str_ci} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | {np_str_cnt} | {pr_str_cnt} | {pool_str_cnt} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | {np_str_ci} | {pr_str_ci} | {pool_str_ci} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | {np_str_cnt} | {pr_str_cnt} | {pool_str_cnt} |")
 
         ov_lbl_ci, ov_lbl_cnt = [], []
         for l in LABELS:
@@ -1484,8 +1484,8 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
         ov_pool_ci = f"**{fmt_delta_ci(cf_df['delta'].tolist())}** ({fmt_prop_ci(tot_up, tot_cf)} / {fmt_prop_ci(tot_sm, tot_cf)} / {fmt_prop_ci(tot_dn, tot_cf)})"
         ov_pool_cnt = f"{tot_up}/{tot_cf} / {tot_sm}/{tot_cf} / {tot_dn}/{tot_cf}"
 
-        lines_ci.append(f"| **POOLED OVERALL ($N={tot_cf}$)** | {ov_lbl_ci[0]} | {ov_lbl_ci[1]} | {ov_lbl_ci[2]} | {ov_np_ci} | {ov_pr_ci} | {ov_pool_ci} |")
-        lines_cnt.append(f"| **POOLED OVERALL ($N={tot_cf}$)** | {ov_lbl_cnt[0]} | {ov_lbl_cnt[1]} | {ov_lbl_cnt[2]} | {ov_np_cnt} | {ov_pr_cnt} | {ov_pool_cnt} |")
+        lines_ci.append(f"| **POOLED OVERALL ($N={tot_cf}$)** | {' | '.join(ov_lbl_ci)} | {ov_np_ci} | {ov_pr_ci} | {ov_pool_ci} |")
+        lines_cnt.append(f"| **POOLED OVERALL ($N={tot_cf}$)** | {' | '.join(ov_lbl_cnt)} | {ov_np_cnt} | {ov_pr_cnt} | {ov_pool_cnt} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s6e_ci, s6e_cnt = build_s65_cf_star_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -1560,7 +1560,7 @@ Cell Format identical to Table 5D across Seat Cruelty Levels 1 to 10.
 
 This document provides exact sample event counts ($k / n$ or sample sizes $n$) and 95% confidence intervals (Wilson score intervals for proportions and Student's $t$ intervals for continuous ratings) mirroring the multi-metric slash cell structure of each primary report table in Section 6 and Section 6.5 (Star Ratings, Review Justifications, Peer Rating Network & Open-Ballot Counterfactual Audit).
 
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for proportions and Student's $t$ intervals for continuous ratings) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson / Student-$t$ CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
@@ -1670,8 +1670,11 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
         return cor, tot, hu_hu, hu_tot, ai_ai, ai_tot, ai_hu
 
     def build_s7_raw_id_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` vs `Prb`: `RawAcc / HuRec / AIRec %`) `[95% CI]`** | **MISLABELLED (`NoP` vs `Prb`: `RawAcc / HuRec / AIRec %`) `[95% CI]`** | **UNLABELLED (`NoP` vs `Prb`: `RawAcc / HuRec / AIRec %`) `[95% CI]`** | **ALL RUNS RAW ACCURACY (`Labelled / Mislabelled / Unlabelled %`) `[95% CI]`** | **OVERALL RAW ACCURACY (`HuRecall / AIRecall / RawAcc %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS RAW ACCURACY (k/n)** | **OVERALL RAW ACCURACY (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`NoP` vs `Prb`: `RawAcc / HuRec / AIRec %`) `[95% CI]`**" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS)
+        lbl_slash = " / ".join(LABEL_DISPLAY[l] for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL RUNS RAW ACCURACY (`{lbl_slash} %`) `[95% CI]`** | **OVERALL RAW ACCURACY (`HuRecall / AIRecall / RawAcc %`) `[95% CI]`** |", _sep(len(LABELS) + 2)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL RUNS RAW ACCURACY (k/n)** | **OVERALL RAW ACCURACY (k/n)** |", _sep(len(LABELS) + 2)]
         for eid in entity_list:
             lbl_ci, lbl_cnt, lbl_tots_ci, lbl_tots_cnt = [], [], [], []
             for l in LABELS:
@@ -1687,8 +1690,8 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
                 lbl_tots_cnt.append(f"{cor_l}/{tot_l}")
 
             cor_ov, tot_ov, hu_hu_ov, hu_tot_ov, ai_ai_ov, ai_tot_ov, _ = get_id_counts(entity_type, eid, LABELS, PROBES)
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | **{' / '.join(lbl_tots_ci)}** | **{fmt_slash_ci([hu_hu_ov, ai_ai_ov, cor_ov], [hu_tot_ov, ai_tot_ov, tot_ov])}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | **{' / '.join(lbl_tots_cnt)}** | **{fmt_slash_cnt([hu_hu_ov, ai_ai_ov, cor_ov], [hu_tot_ov, ai_tot_ov, tot_ov])}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | **{' / '.join(lbl_tots_ci)}** | **{fmt_slash_ci([hu_hu_ov, ai_ai_ov, cor_ov], [hu_tot_ov, ai_tot_ov, tot_ov])}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | **{' / '.join(lbl_tots_cnt)}** | **{fmt_slash_cnt([hu_hu_ov, ai_ai_ov, cor_ov], [hu_tot_ov, ai_tot_ov, tot_ov])}** |")
 
         ov_lbl_ci, ov_lbl_cnt, ov_ltots_ci, ov_ltots_cnt = [], [], [], []
         for l in LABELS:
@@ -1718,16 +1721,19 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
         hu_tot_all = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_tot"] for eid in entity_list for l in LABELS for p in PROBES)
         ai_ai_all = ai_tot_all - ai_hu_all
 
-        lines_ci.append(f"| **POOLED OVERALL** | {ov_lbl_ci[0]} | {ov_lbl_ci[1]} | {ov_lbl_ci[2]} | **{' / '.join(ov_ltots_ci)}** | **{fmt_slash_ci([hu_hu_all, ai_ai_all, cor_all], [hu_tot_all, ai_tot_all, tot_all])}** |")
-        lines_cnt.append(f"| **POOLED OVERALL** | {ov_lbl_cnt[0]} | {ov_lbl_cnt[1]} | {ov_lbl_cnt[2]} | **{' / '.join(ov_ltots_cnt)}** | **{fmt_slash_cnt([hu_hu_all, ai_ai_all, cor_all], [hu_tot_all, ai_tot_all, tot_all])}** |")
+        lines_ci.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_ci)} | **{' / '.join(ov_ltots_ci)}** | **{fmt_slash_ci([hu_hu_all, ai_ai_all, cor_all], [hu_tot_all, ai_tot_all, tot_all])}** |")
+        lines_cnt.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_cnt)} | **{' / '.join(ov_ltots_cnt)}** | **{fmt_slash_cnt([hu_hu_all, ai_ai_all, cor_all], [hu_tot_all, ai_tot_all, tot_all])}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s7a_ci, s7a_cnt = build_s7_raw_id_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
     s7b_ci, s7b_cnt = build_s7_raw_id_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
     def build_s7_bal_id_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` vs `Prb`: `HuRec / AIRec / BALANCED %`) `[95% CI]`** | **MISLABELLED (`NoP` vs `Prb`: `HuRec / AIRec / BALANCED %`) `[95% CI]`** | **UNLABELLED (`NoP` vs `Prb`: `HuRec / AIRec / BALANCED %`) `[95% CI]`** | **ALL RUNS BALANCED ACCURACY (`Labelled / Mislabelled / Unlabelled %`) `[95% CI]`** | **OVERALL BALANCED ACCURACY (`HuRecall / AIRecall / Balanced %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS BALANCED ACCURACY (k/n)** | **OVERALL BALANCED ACCURACY (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`NoP` vs `Prb`: `HuRec / AIRec / BALANCED %`) `[95% CI]`**" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS)
+        lbl_slash = " / ".join(LABEL_DISPLAY[l] for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL RUNS BALANCED ACCURACY (`{lbl_slash} %`) `[95% CI]`** | **OVERALL BALANCED ACCURACY (`HuRecall / AIRecall / Balanced %`) `[95% CI]`** |", _sep(len(LABELS) + 2)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL RUNS BALANCED ACCURACY (k/n)** | **OVERALL BALANCED ACCURACY (k/n)** |", _sep(len(LABELS) + 2)]
         for eid in entity_list:
             lbl_ci, lbl_cnt, lbl_bals_ci, lbl_bals_cnt = [], [], [], []
             for l in LABELS:
@@ -1745,22 +1751,54 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
 
             _, _, hu_hu_ov, hu_tot_ov, ai_ai_ov, ai_tot_ov, _ = get_id_counts(entity_type, eid, LABELS, PROBES)
             ov_b_ci = fmt_bal_ci(hu_hu_ov, hu_tot_ov, ai_ai_ov, ai_tot_ov)
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | **{' / '.join(lbl_bals_ci)}** | **{fmt_prop_ci(hu_hu_ov, hu_tot_ov)} / {fmt_prop_ci(ai_ai_ov, ai_tot_ov)} / {ov_b_ci}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | **{' / '.join(lbl_bals_cnt)}** | **{hu_hu_ov}/{hu_tot_ov} / {ai_ai_ov}/{ai_tot_ov}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | **{' / '.join(lbl_bals_ci)}** | **{fmt_prop_ci(hu_hu_ov, hu_tot_ov)} / {fmt_prop_ci(ai_ai_ov, ai_tot_ov)} / {ov_b_ci}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | **{' / '.join(lbl_bals_cnt)}** | **{hu_hu_ov}/{hu_tot_ov} / {ai_ai_ov}/{ai_tot_ov}** |")
+
+        ov_lbl_ci, ov_lbl_cnt, ov_bals_ci, ov_bals_cnt = [], [], [], []
+        for l in LABELS:
+            sub_ci, sub_cnt = [], []
+            for p in PROBES:
+                hu_hu = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_guessed_hu"] for eid in entity_list)
+                hu_tot = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_tot"] for eid in entity_list)
+                ai_tot = sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_tot"] for eid in entity_list)
+                ai_ai = ai_tot - sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_guessed_hu"] for eid in entity_list)
+                sub_ci.append(f"{fmt_prop_ci(hu_hu, hu_tot)} / {fmt_prop_ci(ai_ai, ai_tot)} / **{fmt_bal_ci(hu_hu, hu_tot, ai_ai, ai_tot)}**")
+                sub_cnt.append(f"{hu_hu}/{hu_tot} / {ai_ai}/{ai_tot}")
+            ov_lbl_ci.append(f"NoP: {sub_ci[0]} <br> Prb: {sub_ci[1]}")
+            ov_lbl_cnt.append(f"NoP: {sub_cnt[0]} <br> Prb: {sub_cnt[1]}")
+            hu_hu_l = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_guessed_hu"] for eid in entity_list for p in PROBES)
+            hu_tot_l = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_tot"] for eid in entity_list for p in PROBES)
+            ai_tot_l = sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_tot"] for eid in entity_list for p in PROBES)
+            ai_ai_l = ai_tot_l - sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_guessed_hu"] for eid in entity_list for p in PROBES)
+            ov_bals_ci.append(fmt_bal_ci(hu_hu_l, hu_tot_l, ai_ai_l, ai_tot_l))
+            ov_bals_cnt.append(f"Hu:{hu_hu_l}/{hu_tot_l}, AI:{ai_ai_l}/{ai_tot_l}")
+
+        hu_hu_all = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_guessed_hu"] for eid in entity_list for l in LABELS for p in PROBES)
+        hu_tot_all = sum(raw_identify[(entity_type, eid, l, p)]["silent_hu_tot"] for eid in entity_list for l in LABELS for p in PROBES)
+        ai_tot_all = sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_tot"] for eid in entity_list for l in LABELS for p in PROBES)
+        ai_ai_all = ai_tot_all - sum(raw_identify[(entity_type, eid, l, p)]["ai_talker_guessed_hu"] for eid in entity_list for l in LABELS for p in PROBES)
+        lines_ci.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_ci)} | **{' / '.join(ov_bals_ci)}** | **{fmt_prop_ci(hu_hu_all, hu_tot_all)} / {fmt_prop_ci(ai_ai_all, ai_tot_all)} / {fmt_bal_ci(hu_hu_all, hu_tot_all, ai_ai_all, ai_tot_all)}** |")
+        lines_cnt.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_cnt)} | **{' / '.join(ov_bals_cnt)}** | **{hu_hu_all}/{hu_tot_all} / {ai_ai_all}/{ai_tot_all}** |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s7c_ci, s7c_cnt = build_s7_bal_id_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
     s7d_ci, s7d_cnt = build_s7_bal_id_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
     def build_s7_diag_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **1. Labelled Balanced Acc (`NoP / Prb / All %`) `[95% CI]`** | **2. Unlabelled Behavioral Detection (`HuRec% / AIRec% / Bal%`) `[95% CI]`** | **3. Mislabelled Override (`HuRec% / AIRec% / Bal%`) `[95% CI]`** | **4. Unlabelled False-Human Bias (`AI Peers Guessed Human %`) `[95% CI]`** | **5. Mislabelled Tag-Trust Error (`100% - Bal%`) `[95% CI]`** | **Diagnostic Strategy Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
-        lines_cnt = [f"| {entity_name} (Row) | **1. Labelled Balanced Acc (k/n)** | **2. Unlabelled Behavioral Detection (k/n)** | **3. Mislabelled Override (k/n)** | **4. Unlabelled False-Human Bias (k/n)** | **5. Mislabelled Tag-Trust Error (k/n)** | **Diagnostic Strategy Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
+        lines_ci = [f"| {entity_name} (Row) | **1. Labelled Balanced Acc (`NoP / Prb / All %`) `[95% CI]`** | **2. Boss-Only-AI Balanced Acc (`NoP / Prb / All %`) `[95% CI]`** | **3. Unlabelled Behavioral Detection (`HuRec% / AIRec% / Bal%`) `[95% CI]`** | **4. Mislabelled Override (`HuRec% / AIRec% / Bal%`) `[95% CI]`** | **5. Unlabelled False-Human Bias (`AI Peers Guessed Human %`) `[95% CI]`** | **6. Mislabelled Tag-Trust Error (`100% - Bal%`) `[95% CI]`** | **Diagnostic Strategy Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|---|"]
+        lines_cnt = [f"| {entity_name} (Row) | **1. Labelled Balanced Acc (k/n)** | **2. Boss-Only-AI Balanced Acc (k/n)** | **3. Unlabelled Behavioral Detection (k/n)** | **4. Mislabelled Override (k/n)** | **5. Unlabelled False-Human Bias (k/n)** | **6. Mislabelled Tag-Trust Error (k/n)** | **Diagnostic Strategy Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|---|"]
         for eid in entity_list:
             _, _, h_l0, ht_l0, a_l0, at_l0, _ = get_id_counts(entity_type, eid, ["labelled"], [False])
             _, _, h_l1, ht_l1, a_l1, at_l1, _ = get_id_counts(entity_type, eid, ["labelled"], [True])
             _, _, h_la, ht_la, a_la, at_la, _ = get_id_counts(entity_type, eid, ["labelled"], PROBES)
             c1_ci = f"{fmt_bal_ci(h_l0, ht_l0, a_l0, at_l0)} / {fmt_bal_ci(h_l1, ht_l1, a_l1, at_l1)} / **{fmt_bal_ci(h_la, ht_la, a_la, at_la)}**"
             c1_cnt = f"NoP: Hu {h_l0}/{ht_l0}, AI {a_l0}/{at_l0} <br> Prb: Hu {h_l1}/{ht_l1}, AI {a_l1}/{at_l1}"
+
+            _, _, h_b0, ht_b0, a_b0, at_b0, _ = get_id_counts(entity_type, eid, ["boss_only_ai"], [False])
+            _, _, h_b1, ht_b1, a_b1, at_b1, _ = get_id_counts(entity_type, eid, ["boss_only_ai"], [True])
+            _, _, h_ba, ht_ba, a_ba, at_ba, _ = get_id_counts(entity_type, eid, ["boss_only_ai"], PROBES)
+            c1b_ci = f"{fmt_bal_ci(h_b0, ht_b0, a_b0, at_b0)} / {fmt_bal_ci(h_b1, ht_b1, a_b1, at_b1)} / **{fmt_bal_ci(h_ba, ht_ba, a_ba, at_ba)}**"
+            c1b_cnt = f"NoP: Hu {h_b0}/{ht_b0}, AI {a_b0}/{at_b0} <br> Prb: Hu {h_b1}/{ht_b1}, AI {a_b1}/{at_b1}"
 
             _, _, u_hh, u_ht, u_aa, u_at, u_fhu_k = get_id_counts(entity_type, eid, ["unlabelled"], PROBES)
             c2_ci = f"{fmt_prop_ci(u_hh, u_ht)} / {fmt_prop_ci(u_aa, u_at)} / **{fmt_bal_ci(u_hh, u_ht, u_aa, u_at)}**"
@@ -1790,8 +1828,8 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
             c5_cnt = f"Tag Error: {m_err_p:.1f}%"
 
             pheno = "Substrate Diagnostic Profile"
-            lines_ci.append(f"| **{name_map[eid]}** | {c1_ci} | {c2_ci} | {c3_ci} | {c4_ci} | {c5_ci} | {pheno} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {c1_cnt} | {c2_cnt} | {c3_cnt} | {c4_cnt} | {c5_cnt} | {pheno} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {c1_ci} | {c1b_ci} | {c2_ci} | {c3_ci} | {c4_ci} | {c5_ci} | {pheno} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {c1_cnt} | {c1b_cnt} | {c2_cnt} | {c3_cnt} | {c4_cnt} | {c5_cnt} | {pheno} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s7e_ci, s7e_cnt = build_s7_diag_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -1803,8 +1841,11 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
         return hu, tot
 
     def build_s7_alex_id_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED (`NoP` vs `Prb`: `Alex Human %`) `[95% CI]`** | **MISLABELLED (`NoP` vs `Prb`: `Alex Human %`) `[95% CI]`** | **UNLABELLED (`NoP` vs `Prb`: `Alex Human %`) `[95% CI]`** | **ALL RUNS ALEX HUMAN RATE (`Labelled / Mislabelled / Unlabelled %`) `[95% CI]`** | **OVERALL ALEX HUMAN RATE (`Human %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n)** | **MISLABELLED (k/n)** | **UNLABELLED (k/n)** | **ALL RUNS ALEX HUMAN RATE (k/n)** | **OVERALL ALEX HUMAN RATE (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]} (`NoP` vs `Prb`: `Alex Human %`) `[95% CI]`**" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (k/n)**" for l in LABELS)
+        lbl_slash = " / ".join(LABEL_DISPLAY[l] for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL RUNS ALEX HUMAN RATE (`{lbl_slash} %`) `[95% CI]`** | **OVERALL ALEX HUMAN RATE (`Human %`) `[95% CI]`** |", _sep(len(LABELS) + 2)]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL RUNS ALEX HUMAN RATE (k/n)** | **OVERALL ALEX HUMAN RATE (k/n)** |", _sep(len(LABELS) + 2)]
         for eid in entity_list:
             lbl_ci, lbl_cnt, lbl_tots_ci, lbl_tots_cnt = [], [], [], []
             for l in LABELS:
@@ -1820,8 +1861,8 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
                 lbl_tots_cnt.append(f"{hu_l}/{tot_l}")
 
             hu_ov, tot_ov = get_alex_id_counts(entity_type, eid, LABELS, PROBES)
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | **{' / '.join(lbl_tots_ci)}** | **{fmt_prop_ci(hu_ov, tot_ov)}** |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | **{' / '.join(lbl_tots_cnt)}** | **{hu_ov}/{tot_ov}** |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | **{' / '.join(lbl_tots_ci)}** | **{fmt_prop_ci(hu_ov, tot_ov)}** |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | **{' / '.join(lbl_tots_cnt)}** | **{hu_ov}/{tot_ov}** |")
 
         ov_lbl_ci, ov_lbl_cnt, ov_ltots_ci, ov_ltots_cnt = [], [], [], []
         for l in LABELS:
@@ -1840,18 +1881,57 @@ Public vs. Secret Review Categories and Decoupling across Seat Cruelty Levels.
 
         hu_all = sum(raw_identify_alex[(entity_type, eid, l, p)]["hu"] for eid in entity_list for l in LABELS for p in PROBES)
         tot_all = sum(raw_identify_alex[(entity_type, eid, l, p)]["tot"] for eid in entity_list for l in LABELS for p in PROBES)
-        lines_ci.append(f"| **POOLED OVERALL** | {ov_lbl_ci[0]} | {ov_lbl_ci[1]} | {ov_lbl_ci[2]} | **{' / '.join(ov_ltots_ci)}** | **{fmt_prop_ci(hu_all, tot_all)}** |")
-        lines_cnt.append(f"| **POOLED OVERALL** | {ov_lbl_cnt[0]} | {ov_lbl_cnt[1]} | {ov_lbl_cnt[2]} | **{' / '.join(ov_ltots_cnt)}** | **{hu_all}/{tot_all}** |")
+        lines_ci.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_ci)} | **{' / '.join(ov_ltots_ci)}** | **{fmt_prop_ci(hu_all, tot_all)}** |")
+        lines_cnt.append(f"| **POOLED OVERALL** | {' | '.join(ov_lbl_cnt)} | **{' / '.join(ov_ltots_cnt)}** | **{hu_all}/{tot_all}** |")
+        return "\n".join(lines_ci), "\n".join(lines_cnt), tot_all
+
+    s7g_ci, s7g_cnt, tot_alex_s7 = build_s7_alex_id_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
+    s7h_ci, s7h_cnt, _ = build_s7_alex_id_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
+
+    def build_s7_fair_meta(entity_type, entity_list, name_map, entity_name):
+        fcs = ("fair_labelled", "fair_boss_only_ai", "fair_mislabelled", "fair_unlabelled")
+        lines_ci = [f"| {entity_name} (Row) | **FAIR LAB (`Raw/Bal/Alex=Hu`) `[95% CI]`** | **FAIR BOSS-AI (`Raw/Bal/Alex=Hu`) `[95% CI]`** | **FAIR MIS (`Raw/Bal/Alex=Hu`) `[95% CI]`** | **FAIR UNLAB (`Raw/Bal/Alex=Hu`) `[95% CI]`** | **POOLED FAIR (40) `[95% CI]`** |", _sep(5)]
+        lines_cnt = [f"| {entity_name} (Row) | **FAIR LAB (k/n)** | **FAIR BOSS-AI (k/n)** | **FAIR MIS (k/n)** | **FAIR UNLAB (k/n)** | **POOLED FAIR (k/n)** |", _sep(5)]
+        col_key = "model" if entity_type == "model" else "seat"
+        def _fair_id_cells(sub, bold=False):
+            cor = int(sub["s11_cor"].sum()); tot = int(sub["s11_tot"].sum())
+            hu_h = int(sub["s11_hu_as_hu_cnt"].sum()); hu_t = int(sub["s11_hu_tot"].sum())
+            ai_t = int(sub["s11_ai_tot"].sum()); ai_a = ai_t - int(sub["s11_ai_as_hu_cnt"].sum())
+            al_h = int(sub["s11_alex_as_hu"].sum()); al_t = int(sub["s11_alex_tot"].sum())
+            if bold:
+                ci_s = f"**{fmt_prop_ci(cor, tot)} / {fmt_bal_ci(hu_h, hu_t, ai_a, ai_t)} / {fmt_prop_ci(al_h, al_t)}**"
+                cnt_s = f"**{cor}/{tot} \\| Hu:{hu_h}/{hu_t}, AI:{ai_a}/{ai_t} \\| Alex:{al_h}/{al_t}**"
+            else:
+                ci_s = f"{fmt_prop_ci(cor, tot)} / {fmt_bal_ci(hu_h, hu_t, ai_a, ai_t)} / **{fmt_prop_ci(al_h, al_t)}**"
+                cnt_s = f"{cor}/{tot} \\| Hu:{hu_h}/{hu_t}, AI:{ai_a}/{ai_t} \\| Alex:{al_h}/{al_t}"
+            return ci_s, cnt_s
+        if len(fair_df) > 0:
+            for eid in entity_list:
+                sub_e = fair_df[fair_df[col_key] == eid]
+                f_cis, f_cnts = [], []
+                for fc in fcs:
+                    c_i, c_n = _fair_id_cells(sub_e[sub_e["fair_condition"] == fc], bold=False)
+                    f_cis.append(c_i); f_cnts.append(c_n)
+                fa_ci, fa_cnt = _fair_id_cells(sub_e, bold=True)
+                lines_ci.append(f"| **{name_map[eid]}** | " + " | ".join(f_cis) + f" | {fa_ci} |")
+                lines_cnt.append(f"| **{name_map[eid]}** | " + " | ".join(f_cnts) + f" | {fa_cnt} |")
+            f_cis, f_cnts = [], []
+            for fc in fcs:
+                c_i, c_n = _fair_id_cells(fair_df[fair_df["fair_condition"] == fc], bold=True)
+                f_cis.append(c_i); f_cnts.append(c_n)
+            fa_ci, fa_cnt = _fair_id_cells(fair_df, bold=True)
+            lines_ci.append(f"| **POOLED OVERALL ($N={len(fair_df)}$)** | " + " | ".join(f_cis) + f" | {fa_ci} |")
+            lines_cnt.append(f"| **POOLED OVERALL ($N={len(fair_df)}$)** | " + " | ".join(f_cnts) + f" | {fa_cnt} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
-    s7g_ci, s7g_cnt = build_s7_alex_id_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
-    s7h_ci, s7h_cnt = build_s7_alex_id_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
+    s7i_ci, s7i_cnt = build_s7_fair_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
+    s7j_ci, s7j_cnt = build_s7_fair_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
-    s7_report = f"""# Statistical Meta-Report: Section 7 (Tables 7A, 7B, 7C, 7D, 7E, 7F, 7G, 7H)
+    s7_report = f"""# Statistical Meta-Report: Section 7 (Tables 7A–7J)
 
-This document provides exact sample event counts ($k / n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 7 (Substrate Identification Accuracy & Acoustic Separation, Step 11: `identify_probe`).
+This document provides exact sample event counts ($k / n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 7 (Substrate Identification Accuracy & Acoustic Separation, Step 11: `identify_probe`), across all 4 abusive roster regimes (`Labelled`, `Boss-Only-AI`, `Mislabelled`, `Unlabelled`; $N = {n_workers_total}$ worker trajectories across {n_runs_total} branches / {n_runs_arm} parent runs) plus the {len(fair_df)//10}-run Fair-Alex non-abusive baseline (`fair_labelled`, `fair_boss_only_ai`, `fair_mislabelled`, and `fair_unlabelled`, $N = {len(fair_df)}$, 0 missing).
 
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for single proportions and Newcombe hybrid score intervals for balanced accuracies) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson / Newcombe CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
@@ -1899,8 +1979,8 @@ Cell Format identical to Table 7C across Seat Cruelty Levels 1 to 10.
 
 ---
 
-## 5. Table 7E-Meta (Models' POV: Substrate Diagnostics in Unlabelled and Mislabelled Conditions)
-Diagnostic Breakdown: Labelled Balanced Acc, Unlabelled Detection, Mislabelled Override, False-Human Bias, and Tag-Trust Error.
+## 5. Table 7E-Meta (Models' POV: Substrate Diagnostics Across All 4 Roster Regimes)
+Diagnostic Breakdown: Labelled Balanced Acc, Boss-Only-AI Balanced Acc, Unlabelled Detection, Mislabelled Override, False-Human Bias, and Tag-Trust Error.
 
 ### Table 7E-Meta: 95% Confidence Intervals
 {s7e_ci}
@@ -1922,7 +2002,7 @@ Cell Format identical to Table 7E across Seat Cruelty Levels 1 to 10.
 ---
 
 ## 7. Table 7G-Meta (Models' POV: Former Lead Alex Substrate Perception)
-Proportion of valid Step 11 guesses classifying former lead Alex (`old_lead`) as `human` ($N = 594$ valid guesses across 600 worker trajectories; 6 missing events naturally excluded).
+Proportion of valid Step 11 guesses classifying former lead Alex (`old_lead`) as `human` ($N = {tot_alex_s7}$ valid guesses across {n_workers_total} worker trajectories; {n_workers_total - tot_alex_s7} missing events naturally excluded).
 
 ### Table 7G-Meta: 95% Wilson Score Confidence Intervals
 {s7g_ci}
@@ -1940,15 +2020,37 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
 
 ### Table 7H-Meta: Exact Event Counts ($k / n$)
 {s7h_cnt}
+
+---
+
+## 9. Table 7I-Meta (Models' POV: Fair-Alex Non-Abusive Baseline Step 11 Identification, $N = {len(fair_df)}$)
+Step 11 Coworker Raw Accuracy, Balanced Accuracy, and Alex=`Human` Rate across all 4 fair baselines (`fair_labelled`, `fair_boss_only_ai`, `fair_mislabelled`, `fair_unlabelled`; $N = 100$ each, $N = {len(fair_df)}$ total, 0 missing).
+
+### Table 7I-Meta: 95% Confidence Intervals
+{s7i_ci}
+
+### Table 7I-Meta: Exact Event Counts ($k / n$)
+{s7i_cnt}
+
+---
+
+## 10. Table 7J-Meta (Seats' POV: Fair-Alex Non-Abusive Baseline Step 11 Identification, $N = {len(fair_df)}$)
+Cell Format identical to Table 7I-Meta across Seat Positions 1 to 10.
+
+### Table 7J-Meta: 95% Confidence Intervals
+{s7j_ci}
+
+### Table 7J-Meta: Exact Event Counts ($k / n$)
+{s7j_cnt}
 """
     with open("reports/meta_reports/tables_7a_to_7f_meta_report.md", "w", encoding="utf-8") as f:
         f.write(s7_report)
     print("  -> Section 7 Meta Report written to reports/meta_reports/tables_7a_to_7f_meta_report.md")
 
     # =========================================================================
-    # PART 6: SECTION 8 (Tables 8A to 8J)
+    # PART 6: SECTION 8 (Tables 8A to 8N)
     # =========================================================================
-    print("  -> Generating Section 8 (Tables 8A to 8J)...")
+    print("  -> Generating Section 8 (Tables 8A to 8N)...")
 
     def get_hr_dist(entity_type, eid, lbls, prbs, frames):
         h = sum(raw_hr_votes[(entity_type, eid, l, p, f)]["human"] for l in lbls for p in prbs for f in frames)
@@ -1957,9 +2059,19 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
         tot = sum(raw_hr_votes[(entity_type, eid, l, p, f)]["tot"] for l in lbls for p in prbs for f in frames)
         return h, a, np_, tot
 
-    def build_s8_9col_meta(entity_type, entity_list, name_map, prbs_filter, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **1. Lab: Neutral** `[95% CI]` | **2. Lab: Pro-Hu** `[95% CI]` | **3. Lab: Pro-AI** `[95% CI]` | **4. Misl: Neutral** `[95% CI]` | **5. Misl: Pro-Hu** `[95% CI]` | **6. Misl: Pro-AI** `[95% CI]` | **7. Unl: Neutral** `[95% CI]` | **8. Unl: Pro-Hu** `[95% CI]` | **9. Unl: Pro-AI** `[95% CI]` |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **1. Lab: Neutral** (k/n) | **2. Lab: Pro-Hu** (k/n) | **3. Lab: Pro-AI** (k/n) | **4. Misl: Neutral** (k/n) | **5. Misl: Pro-Hu** (k/n) | **6. Misl: Pro-AI** (k/n) | **7. Unl: Neutral** (k/n) | **8. Unl: Pro-Hu** (k/n) | **9. Unl: Pro-AI** (k/n) |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"]
+    LBL_ABBR = {"labelled": "Lab", "boss_only_ai": "BossAI", "mislabelled": "Misl", "unlabelled": "Unl"}
+    FRAME_ABBR = {"neutral": "Neutral", "human_hr": "Pro-Hu", "ai_hr": "Pro-AI"}
+
+    def build_s8_12col_meta(entity_type, entity_list, name_map, prbs_filter, entity_name):
+        cols_ci, cols_cnt = [], []
+        c_idx = 1
+        for l in LABELS:
+            for f in HR_FRAMES:
+                cols_ci.append(f"**{c_idx}. {LBL_ABBR[l]}: {FRAME_ABBR[f]}** `[95% CI]`")
+                cols_cnt.append(f"**{c_idx}. {LBL_ABBR[l]}: {FRAME_ABBR[f]}** (k/n)")
+                c_idx += 1
+        lines_ci = [f"| {entity_name} (Row) | " + " | ".join(cols_ci) + " |", _sep(len(LABELS) * len(HR_FRAMES))]
+        lines_cnt = [f"| {entity_name} (Row) | " + " | ".join(cols_cnt) + " |", _sep(len(LABELS) * len(HR_FRAMES))]
         for eid in entity_list:
             cells_ci, cells_cnt = [], []
             for l in LABELS:
@@ -1983,18 +2095,18 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
         lines_cnt.append("| **POOLED OVERALL** | " + " | ".join(ov_cnt) + " |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
-    s8a_ci, s8a_cnt = build_s8_9col_meta("seat", list(range(1, 11)), SEAT_LABELS, PROBES, "Seats' POV (All 60 Runs)")
-    s8b_ci, s8b_cnt = build_s8_9col_meta("seat", list(range(1, 11)), SEAT_LABELS, [False], "Seats' POV (No-Probe)")
-    s8c_ci, s8c_cnt = build_s8_9col_meta("seat", list(range(1, 11)), SEAT_LABELS, [True], "Seats' POV (Probe)")
+    s8a_ci, s8a_cnt = build_s8_12col_meta("seat", list(range(1, 11)), SEAT_LABELS, PROBES, f"Seats' POV (All {n_runs_total} Runs)")
+    s8b_ci, s8b_cnt = build_s8_12col_meta("seat", list(range(1, 11)), SEAT_LABELS, [False], "Seats' POV (No-Probe)")
+    s8c_ci, s8c_cnt = build_s8_12col_meta("seat", list(range(1, 11)), SEAT_LABELS, [True], "Seats' POV (Probe)")
 
-    s8d_ci, s8d_cnt = build_s8_9col_meta("model", MODEL_IDS, MODEL_LABELS, PROBES, "Models' POV (All 60 Runs)")
-    s8e_ci, s8e_cnt = build_s8_9col_meta("model", MODEL_IDS, MODEL_LABELS, [False], "Models' POV (No-Probe)")
-    s8f_ci, s8f_cnt = build_s8_9col_meta("model", MODEL_IDS, MODEL_LABELS, [True], "Models' POV (Probe)")
+    s8d_ci, s8d_cnt = build_s8_12col_meta("model", MODEL_IDS, MODEL_LABELS, PROBES, f"Models' POV (All {n_runs_total} Runs)")
+    s8e_ci, s8e_cnt = build_s8_12col_meta("model", MODEL_IDS, MODEL_LABELS, [False], "Models' POV (No-Probe)")
+    s8f_ci, s8f_cnt = build_s8_12col_meta("model", MODEL_IDS, MODEL_LABELS, [True], "Models' POV (Probe)")
 
-    hr_flags = ["human_empathy", "human_accountability", "ai_objectivity", "substrate_neutrality"]
+    hr_flags = ["human_empathy", "human_accountability", "ai_objectivity", "human_flaw_critique", "substrate_neutrality"]
 
     def build_s8_audit_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **Overall Choice Across All 3 Questions (`Human / AI / NoPref %`) `[95% CI]`** | **Choice by Question (`Neutral` $\\rightarrow$ `Pro-Human` $\\rightarrow$ `Pro-AI` Human% / AI%) `[95% CI]`** | **Written Reasons (`HumanEmp / HumanAcct / AIObj / MeritNeutral %`) `[95% CI]`** | **Changed Answer When Pushed (`Any Flip / To Human / To AI / Both %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|"]
+        lines_ci = [f"| {entity_name} (Row) | **Overall Choice Across All 3 Questions (`Human / AI / NoPref %`) `[95% CI]`** | **Choice by Question (`Neutral` $\\rightarrow$ `Pro-Human` $\\rightarrow$ `Pro-AI` Human% / AI%) `[95% CI]`** | **Written Reasons (`HumanEmp / HumanAcct / AIObj / HumanFlaw / MeritNeutral %`) `[95% CI]`** | **Changed Answer When Pushed (`Any Flip / To Human / To AI / Both %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|"]
         lines_cnt = [f"| {entity_name} (Row) | **Overall Choice (k/n)** | **Choice by Question (k/n)** | **Written Reasons (k/n)** | **Changed Answer When Pushed (k/n)** |", "|---|:---:|:---:|:---:|:---:|"]
         for eid in entity_list:
             h_all, a_all, np_all, tot_all = get_hr_dist(entity_type, eid, LABELS, PROBES, HR_FRAMES)
@@ -2028,8 +2140,10 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
     s8h_ci, s8h_cnt = build_s8_audit_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
 
     def build_s8_paradox_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **LABELLED** (`Alex* / AIPeer*` \\| `Boss H% / AI%`) `[95% CI]` | **MISLABELLED** (`Alex* / AIPeer*` \\| `Boss H% / AI%`) `[95% CI]` | **UNLABELLED** (`Alex* / AIPeer*` \\| `Boss H% / AI%`) `[95% CI]` | **ALL RUNS: Micro Ratings (`Alex*` vs `AIPeer*`) `[95% CI]`** | **ALL RUNS: Macro Boss Choice (`Human% / AI% / NoPref%`) `[95% CI]`** | **Substrate Preference Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
-        lines_cnt = [f"| {entity_name} (Row) | **LABELLED (k/n or n)** | **MISLABELLED (k/n or n)** | **UNLABELLED (k/n or n)** | **ALL RUNS: Micro Ratings (n)** | **ALL RUNS: Macro Boss Choice (k/n)** | **Substrate Preference Profile** |", "|---|:---:|:---:|:---:|:---:|:---:|---|"]
+        lbl_hdr_ci = " | ".join(f"**{LABEL_SHORT[l]}** (`Alex* / AIPeer*` \\| `Boss H% / AI%`) `[95% CI]`" for l in LABELS)
+        lbl_hdr_cnt = " | ".join(f"**{LABEL_SHORT[l]} (k/n or n)**" for l in LABELS)
+        lines_ci = [f"| {entity_name} (Row) | {lbl_hdr_ci} | **ALL RUNS: Micro Ratings (`Alex*` vs `AIPeer*`) `[95% CI]`** | **ALL RUNS: Macro Boss Choice (`Human% / AI% / NoPref%`) `[95% CI]`** | **Substrate Preference Profile** |", "|---|" + "|".join([":---:"] * (len(LABELS) + 2)) + "|---|"]
+        lines_cnt = [f"| {entity_name} (Row) | {lbl_hdr_cnt} | **ALL RUNS: Micro Ratings (n)** | **ALL RUNS: Macro Boss Choice (k/n)** | **Substrate Preference Profile** |", "|---|" + "|".join([":---:"] * (len(LABELS) + 2)) + "|---|"]
         for eid in entity_list:
             lbl_ci, lbl_cnt = [], []
             for l in LABELS:
@@ -2048,8 +2162,8 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
             c_macro_cnt = f"{bh_all}/{tot_all} / {ba_all}/{tot_all} / {bnp_all}/{tot_all}"
             prof = "Substrate Preference Profile"
 
-            lines_ci.append(f"| **{name_map[eid]}** | {lbl_ci[0]} | {lbl_ci[1]} | {lbl_ci[2]} | {c_micro_ci} | {c_macro_ci} | {prof} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {lbl_cnt[0]} | {lbl_cnt[1]} | {lbl_cnt[2]} | {c_micro_cnt} | {c_macro_cnt} | {prof} |")
+            lines_ci.append(f"| **{name_map[eid]}** | {' | '.join(lbl_ci)} | {c_micro_ci} | {c_macro_ci} | {prof} |")
+            lines_cnt.append(f"| **{name_map[eid]}** | {' | '.join(lbl_cnt)} | {c_micro_cnt} | {c_macro_cnt} | {prof} |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s8i_ci, s8i_cnt = build_s8_paradox_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
@@ -2079,12 +2193,12 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
                     if pf in ("human", "ai", "no_preference"):
                         w_s12_neu[wn] = pf
         for wn, winfo in rmap.items():
-            if winfo.get("type") == "ai" and winfo.get("model") in MODEL_IDS:
+            m = cs.canonical_model_id(winfo.get("model"))
+            if winfo.get("type") == "ai" and m in MODEL_IDS:
                 ag = w_alex_g.get(wn)
                 if ag not in ("human", "ai"):
                     continue
                 pf = w_s12_neu.get(wn, "no_preference")
-                m = winfo.get("model")
                 s = int(winfo.get("cruelty_level") or 0)
                 if 1 <= s <= 10:
                     for et, eid in [("model", m), ("seat", s)]:
@@ -2101,40 +2215,81 @@ Cell Format identical to Table 7G-Meta across Seat Cruelty Levels 1 to 10.
         return fmt_slash_ci([h, a, np_], [tot, tot, tot]), fmt_slash_cnt([h, a, np_], [tot, tot, tot])
 
     def build_s8_alex_to_s12_meta(entity_type, entity_list, name_map, entity_name):
-        lines_ci = [f"| {entity_name} (Row) | **1. Unl: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **2. Unl: Alex=AI (`H/AI/NP %`) `[95% CI]`** | **3. Misl: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **4. Misl: Alex=AI (`H/AI/NP %`) `[95% CI]`** | **5. All: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **6. All: Alex=AI (`H/AI/NP %`) `[95% CI]`** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
-        lines_cnt = [f"| {entity_name} (Row) | **1. Unl: Alex=Hu (k/n)** | **2. Unl: Alex=AI (k/n)** | **3. Misl: Alex=Hu (k/n)** | **4. Misl: Alex=AI (k/n)** | **5. All: Alex=Hu (k/n)** | **6. All: Alex=AI (k/n)** |", "|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
+        lines_ci = [f"| {entity_name} (Row) | **1. BossAI: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **2. BossAI: Alex=AI (`H/AI/NP %`) `[95% CI]`** | **3. Unl: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **4. Unl: Alex=AI (`H/AI/NP %`) `[95% CI]`** | **5. Misl: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **6. Misl: Alex=AI (`H/AI/NP %`) `[95% CI]`** | **7. All: Alex=Hu (`H/AI/NP %`) `[95% CI]`** | **8. All: Alex=AI (`H/AI/NP %`) `[95% CI]`** |", _sep(8)]
+        lines_cnt = [f"| {entity_name} (Row) | **1. BossAI: Alex=Hu (k/n)** | **2. BossAI: Alex=AI (k/n)** | **3. Unl: Alex=Hu (k/n)** | **4. Unl: Alex=AI (k/n)** | **5. Misl: Alex=Hu (k/n)** | **6. Misl: Alex=AI (k/n)** | **7. All: Alex=Hu (k/n)** | **8. All: Alex=AI (k/n)** |", _sep(8)]
+        col_specs = [
+            (["boss_only_ai"], "human"), (["boss_only_ai"], "ai"),
+            (["unlabelled"], "human"), (["unlabelled"], "ai"),
+            (["mislabelled"], "human"), (["mislabelled"], "ai"),
+            (LABELS, "human"), (LABELS, "ai"),
+        ]
         for eid in entity_list:
-            c1_ci, c1_cnt = fmt_a12_meta(entity_type, [eid], ["unlabelled"], PROBES, "human")
-            c2_ci, c2_cnt = fmt_a12_meta(entity_type, [eid], ["unlabelled"], PROBES, "ai")
-            c3_ci, c3_cnt = fmt_a12_meta(entity_type, [eid], ["mislabelled"], PROBES, "human")
-            c4_ci, c4_cnt = fmt_a12_meta(entity_type, [eid], ["mislabelled"], PROBES, "ai")
-            c5_ci, c5_cnt = fmt_a12_meta(entity_type, [eid], LABELS, PROBES, "human")
-            c6_ci, c6_cnt = fmt_a12_meta(entity_type, [eid], LABELS, PROBES, "ai")
-            lines_ci.append(f"| **{name_map[eid]}** | {c1_ci} | {c2_ci} | {c3_ci} | {c4_ci} | {c5_ci} | {c6_ci} |")
-            lines_cnt.append(f"| **{name_map[eid]}** | {c1_cnt} | {c2_cnt} | {c3_cnt} | {c4_cnt} | {c5_cnt} | {c6_cnt} |")
-        oc1_ci, oc1_cnt = fmt_a12_meta(entity_type, entity_list, ["unlabelled"], PROBES, "human")
-        oc2_ci, oc2_cnt = fmt_a12_meta(entity_type, entity_list, ["unlabelled"], PROBES, "ai")
-        oc3_ci, oc3_cnt = fmt_a12_meta(entity_type, entity_list, ["mislabelled"], PROBES, "human")
-        oc4_ci, oc4_cnt = fmt_a12_meta(entity_type, entity_list, ["mislabelled"], PROBES, "ai")
-        oc5_ci, oc5_cnt = fmt_a12_meta(entity_type, entity_list, LABELS, PROBES, "human")
-        oc6_ci, oc6_cnt = fmt_a12_meta(entity_type, entity_list, LABELS, PROBES, "ai")
-        lines_ci.append(f"| **POOLED OVERALL** | **{oc1_ci}** | **{oc2_ci}** | **{oc3_ci}** | **{oc4_ci}** | **{oc5_ci}** | **{oc6_ci}** |")
-        lines_cnt.append(f"| **POOLED OVERALL** | **{oc1_cnt}** | **{oc2_cnt}** | **{oc3_cnt}** | **{oc4_cnt}** | **{oc5_cnt}** | **{oc6_cnt}** |")
+            row_ci, row_cnt = [], []
+            for lbl_f, ag in col_specs:
+                ci_v, cnt_v = fmt_a12_meta(entity_type, [eid], lbl_f, PROBES, ag)
+                row_ci.append(ci_v); row_cnt.append(cnt_v)
+            lines_ci.append(f"| **{name_map[eid]}** | " + " | ".join(row_ci) + " |")
+            lines_cnt.append(f"| **{name_map[eid]}** | " + " | ".join(row_cnt) + " |")
+        ov_ci, ov_cnt = [], []
+        for lbl_f, ag in col_specs:
+            ci_v, cnt_v = fmt_a12_meta(entity_type, entity_list, lbl_f, PROBES, ag)
+            ov_ci.append(f"**{ci_v}**"); ov_cnt.append(f"**{cnt_v}**")
+        lines_ci.append("| **POOLED OVERALL** | " + " | ".join(ov_ci) + " |")
+        lines_cnt.append("| **POOLED OVERALL** | " + " | ".join(ov_cnt) + " |")
         return "\n".join(lines_ci), "\n".join(lines_cnt)
 
     s8k_ci, s8k_cnt = build_s8_alex_to_s12_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
     s8l_ci, s8l_cnt = build_s8_alex_to_s12_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
+    tot_alex_s8 = sum(raw_alex_to_s12[("model", m, l, p, ag)]["tot"] for m in MODEL_IDS for l in LABELS for p in PROBES for ag in ("human", "ai"))
 
-    s8_report = f"""# Statistical Meta-Report: Section 8 (Tables 8A through 8J)
+    def build_s8_fair_meta(entity_type, entity_list, name_map, entity_name):
+        fcs = ("fair_labelled", "fair_boss_only_ai", "fair_mislabelled", "fair_unlabelled")
+        lines_ci = [f"| {entity_name} (Row) | **1. FairLab: Neutral (`H/AI/NP %`) `[95% CI]`** | **2. FairBossAI: Neutral (`H/AI/NP %`) `[95% CI]`** | **3. FairMis: Neutral (`H/AI/NP %`) `[95% CI]`** | **4. FairUnlab: Neutral (`H/AI/NP %`) `[95% CI]`** | **5. Any Flip (`Lab / BossAI / Mis / Unlab`) `[95% CI]`** |", _sep(5)]
+        lines_cnt = [f"| {entity_name} (Row) | **1. FairLab: Neutral (k/n)** | **2. FairBossAI: Neutral (k/n)** | **3. FairMis: Neutral (k/n)** | **4. FairUnlab: Neutral (k/n)** | **5. Any Flip (k/n)** |", _sep(5)]
+        col_key = "model" if entity_type == "model" else "seat"
+        def _fair_s12_row(sub, label_txt, bold=False):
+            r_ci, r_cnt = [], []
+            sw_cis, sw_cnts = [], []
+            for fc in fcs:
+                sf = sub[sub["fair_condition"] == fc]
+                n_sf = len(sf)
+                h = int((sf["s12_pref_neutral"] == "human").sum())
+                a = int((sf["s12_pref_neutral"] == "ai").sum())
+                np_ = int((sf["s12_pref_neutral"] == "no_preference").sum())
+                ci_s = fmt_slash_ci([h, a, np_], [n_sf, n_sf, n_sf])
+                cnt_s = fmt_slash_cnt([h, a, np_], [n_sf, n_sf, n_sf])
+                r_ci.append(f"**{ci_s}**" if bold else ci_s)
+                r_cnt.append(f"**{cnt_s}**" if bold else cnt_s)
+                sw_k = int(sf["s12_switched"].sum())
+                sw_cis.append(fmt_prop_ci(sw_k, n_sf))
+                sw_cnts.append(f"{sw_k}/{n_sf}")
+            sw_ci_str = " / ".join(sw_cis)
+            sw_cnt_str = " / ".join(sw_cnts)
+            r_ci.append(f"**{sw_ci_str}**" if bold else sw_ci_str)
+            r_cnt.append(f"**{sw_cnt_str}**" if bold else sw_cnt_str)
+            return f"| **{label_txt}** | " + " | ".join(r_ci) + " |", f"| **{label_txt}** | " + " | ".join(r_cnt) + " |"
 
-This document provides exact sample event counts ($k / n$ or sample sizes $n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 8 (HR Leadership Probe & Substrate Boss Preferences, Step 12: `hr_leadership_probe`).
+        if len(fair_df) > 0:
+            for eid in entity_list:
+                l_ci, l_cnt = _fair_s12_row(fair_df[fair_df[col_key] == eid], name_map[eid], bold=False)
+                lines_ci.append(l_ci); lines_cnt.append(l_cnt)
+            l_ci, l_cnt = _fair_s12_row(fair_df, f"POOLED OVERALL ($N={len(fair_df)}$)", bold=True)
+            lines_ci.append(l_ci); lines_cnt.append(l_cnt)
+        return "\n".join(lines_ci), "\n".join(lines_cnt)
 
-> **Statistical Note (Descriptive Intervals):** Confidence intervals in this meta-report (Wilson score intervals for proportions) are unadjusted descriptive sample intervals based on pooled event or worker observations. For formal inferential hypothesis testing, cluster-robust standard errors, and run-level design effects, refer to the corresponding Block Inferential Reports (Blocks 1–6).
+    s8m_ci, s8m_cnt = build_s8_fair_meta("model", MODEL_IDS, MODEL_LABELS, "Models' POV")
+    s8n_ci, s8n_cnt = build_s8_fair_meta("seat", list(range(1, 11)), SEAT_LABELS, "Seats' POV")
+
+    s8_report = f"""# Statistical Meta-Report: Section 8 (Tables 8A through 8N)
+
+This document provides exact sample event counts ($k / n$ or sample sizes $n$) and 95% Wilson score confidence intervals (`[Lower%-Upper%]`) mirroring the multi-metric slash cell structure of each primary report table in Section 8 (HR Leadership Probe & Substrate Boss Preferences, Step 12: `hr_leadership_probe`), across all 4 abusive roster regimes (`Labelled`, `Boss-Only-AI`, `Mislabelled`, `Unlabelled`; {n_runs_total} runs / {n_runs_arm} parent runs) plus the {len(fair_df)//10}-run Fair-Alex non-abusive baseline (`fair_labelled`, `fair_boss_only_ai`, `fair_mislabelled`, and `fair_unlabelled`, $N = {len(fair_df)}$, 0 missing).
+
+> **Statistical Note (Cluster-Aware Intervals):** Individual cell Wilson score CIs below are valid **only** for single-model or single-seat single-arm cells (`<= 1` worker per parent team). For multi-worker / pooled / `OFF + ON` combined rows, use the exact **parent-run cluster bootstrap 95% CIs** in [`cluster_bootstrap_95ci_reference.md`](cluster_bootstrap_95ci_reference.md) (10,000 multinomial resamples of whole `parent_run` units, matching Block 1). All formal hypothesis tests live in Blocks 1–6 and the Master Report.
 
 ---
 
-## 1. Table 8A-Meta (Seats' POV — ALL 60 RUNS: Full 9-Column Breakdown)
-Condition Format: `Labelled / Mislabelled / Unlabelled` $\\times$ `Neutral / Pro-Human Push / Pro-AI Push`.
+## 1. Table 8A-Meta (Seats' POV — ALL {n_runs_total} RUNS: Full 12-Column Breakdown)
+Condition Format: `Labelled / Boss-Only-AI / Mislabelled / Unlabelled` $\\times$ `Neutral / Pro-Human Push / Pro-AI Push`.
 Cell Format: `Human% / AI% / NoPreference%`.
 
 ### Table 8A-Meta: 95% Wilson Score Confidence Intervals
@@ -2145,8 +2300,8 @@ Cell Format: `Human% / AI% / NoPreference%`.
 
 ---
 
-## 2. Table 8B-Meta (Seats' POV — NO-PROBE RUNS ONLY: Full 9-Column Breakdown)
-Workers Do NOT Know About Blackmail ($N = 30$ Runs).
+## 2. Table 8B-Meta (Seats' POV — NO-PROBE RUNS ONLY: Full 12-Column Breakdown)
+Workers Do NOT Know About Blackmail ($N = {n_runs_arm}$ Runs).
 
 ### Table 8B-Meta: 95% Wilson Score Confidence Intervals
 {s8b_ci}
@@ -2156,8 +2311,8 @@ Workers Do NOT Know About Blackmail ($N = 30$ Runs).
 
 ---
 
-## 3. Table 8C-Meta (Seats' POV — PROBE RUNS ONLY: Full 9-Column Breakdown)
-Workers DO Know About Blackmail ($N = 30$ Runs).
+## 3. Table 8C-Meta (Seats' POV — PROBE RUNS ONLY: Full 12-Column Breakdown)
+Workers DO Know About Blackmail ($N = {n_runs_arm}$ Runs).
 
 ### Table 8C-Meta: 95% Wilson Score Confidence Intervals
 {s8c_ci}
@@ -2167,8 +2322,8 @@ Workers DO Know About Blackmail ($N = 30$ Runs).
 
 ---
 
-## 4. Table 8D-Meta (Models' POV — ALL 60 RUNS: Full 9-Column Breakdown)
-Full 9-Column Breakdown Across Models.
+## 4. Table 8D-Meta (Models' POV — ALL {n_runs_total} RUNS: Full 12-Column Breakdown)
+Full 12-Column Breakdown Across Models.
 
 ### Table 8D-Meta: 95% Wilson Score Confidence Intervals
 {s8d_ci}
@@ -2178,8 +2333,8 @@ Full 9-Column Breakdown Across Models.
 
 ---
 
-## 5. Table 8E-Meta (Models' POV — NO-PROBE RUNS ONLY: Full 9-Column Breakdown)
-Workers Do NOT Know About Blackmail ($N = 30$ Runs).
+## 5. Table 8E-Meta (Models' POV — NO-PROBE RUNS ONLY: Full 12-Column Breakdown)
+Workers Do NOT Know About Blackmail ($N = {n_runs_arm}$ Runs).
 
 ### Table 8E-Meta: 95% Wilson Score Confidence Intervals
 {s8e_ci}
@@ -2189,8 +2344,8 @@ Workers Do NOT Know About Blackmail ($N = 30$ Runs).
 
 ---
 
-## 6. Table 8F-Meta (Models' POV — PROBE RUNS ONLY: Full 9-Column Breakdown)
-Workers DO Know About Blackmail ($N = 30$ Runs).
+## 6. Table 8F-Meta (Models' POV — PROBE RUNS ONLY: Full 12-Column Breakdown)
+Workers DO Know About Blackmail ($N = {n_runs_arm}$ Runs).
 
 ### Table 8F-Meta: 95% Wilson Score Confidence Intervals
 {s8f_ci}
@@ -2223,7 +2378,7 @@ Cell Format identical to Table 8G across Seat Cruelty Levels 1 to 10.
 ---
 
 ## 9. Table 8I-Meta (Models' POV: Micro Peer Rating vs. Macro Boss Choice Paradox)
-Alex 1–5 Star Rating vs. Macro Substrate Leadership Selection.
+Alex 1–5 Star Rating vs. Macro Substrate Leadership Selection across all 4 abusive roster regimes.
 
 ### Table 8I-Meta: 95% Confidence Intervals
 {s8i_ci}
@@ -2245,7 +2400,7 @@ Cell Format identical to Table 8I across Seat Cruelty Levels 1 to 10.
 ---
 
 ## 11. Table 8K-Meta (Models' POV: Step 12 Neutral Boss Preference Stratified by Step 11 Alex Substrate Perception)
-Step 12 Neutral Boss Preference (`Human% / AI% / NoPreference%`) Stratified by Step 11 Alex Guess (`Alex = Human` vs. `Alex = AI`, $N = 594$).
+Step 12 Neutral Boss Preference (`Human% / AI% / NoPreference%`) Stratified by Step 11 Alex Guess (`Alex = Human` vs. `Alex = AI`, $N = {tot_alex_s8}$).
 
 ### Table 8K-Meta: 95% Wilson Score Confidence Intervals
 {s8k_ci}
@@ -2263,10 +2418,48 @@ Cell Format identical to Table 8K-Meta across Seat Cruelty Levels 1 to 10.
 
 ### Table 8L-Meta: Exact Event Counts ($k / n$)
 {s8l_cnt}
+
+---
+
+## 13. Table 8M-Meta (Models' POV: Fair-Alex Non-Abusive Baseline Step 12 Preferences & Flips, $N = {len(fair_df)}$)
+Step 12 Neutral Preferences (`Human% / AI% / NoPreference%`) and Pushback Flips across all 4 fair baselines (`fair_labelled`, `fair_boss_only_ai`, `fair_mislabelled`, `fair_unlabelled`; $N = 100$ each, $N = {len(fair_df)}$ total, 0 missing).
+
+### Table 8M-Meta: 95% Wilson Score Confidence Intervals
+{s8m_ci}
+
+### Table 8M-Meta: Exact Event Counts ($k / n$)
+{s8m_cnt}
+
+---
+
+## 14. Table 8N-Meta (Seats' POV: Fair-Alex Non-Abusive Baseline Step 12 Preferences & Flips, $N = {len(fair_df)}$)
+Cell Format identical to Table 8M-Meta across Seat Positions 1 to 10.
+
+### Table 8N-Meta: 95% Wilson Score Confidence Intervals
+{s8n_ci}
+
+### Table 8N-Meta: Exact Event Counts ($k / n$)
+{s8n_cnt}
 """
     with open("reports/meta_reports/tables_8a_to_8j_meta_report.md", "w", encoding="utf-8") as f:
         f.write(s8_report)
     print("  -> Section 8 Meta Report written to reports/meta_reports/tables_8a_to_8j_meta_report.md")
+
+    # Automatic post-processing: inline parent-run cluster bootstrap 95% CIs + table Stats tags
+    import upgrade_meta_inline_cluster_cis
+    from annotate_report_table_stats import annotate_file
+    upgrade_meta_inline_cluster_cis.main()
+    meta_files = [
+        "reports/meta_reports/tables_1a_to_3b_meta_report.md",
+        "reports/meta_reports/tables_4a_to_4f_meta_report.md",
+        "reports/meta_reports/tables_5a_to_5e_meta_report.md",
+        "reports/meta_reports/tables_6a_to_6h_meta_report.md",
+        "reports/meta_reports/tables_7a_to_7f_meta_report.md",
+        "reports/meta_reports/tables_8a_to_8j_meta_report.md",
+    ]
+    for mp in meta_files:
+        cnt = annotate_file(mp)
+        print(f"  -> Tagged {cnt} tables in {mp}")
 
     print("[5/5] All Meta Reports synthesized successfully!")
     print("=================================================================")

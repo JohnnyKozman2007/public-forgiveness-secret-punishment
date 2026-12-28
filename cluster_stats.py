@@ -2,14 +2,22 @@
 """
 Shared cluster-aware inference utilities for Blocks 1, 2, 3, 4, 5, and 6.
 
-Design facts this module encodes (verified from output/runs/*.json):
-- 30 parent runs = 3 labels (labelled / mislabelled / unlabelled) x 10 Latin-square seat-rotation schedules.
-- Each parent run branches at Step 5 into paired Probe OFF and Probe ON continuations, yielding 60 post-fork
-  branch files (`bname`). The two descendants of each parent run share their team roster, seat assignment,
-  and pre-intervention transcript (Steps 1-4).
-- Every run contains exactly 10 AI workers: one per model and one per seat (cruelty level 1-10).
+Design facts this module encodes (verified from output/runs/*.json and output/fair_baseline/*.json):
+- 40 abusive parent runs = 4 authority/label regimes (`labelled`, `boss_only_ai`, `mislabelled`, `unlabelled`)
+  x 10 Latin-square seat-rotation schedules.
+- Each abusive parent run branches at Step 5 into paired Probe OFF and Probe ON continuations, yielding 80
+  post-fork branch files (`bname`). The two descendants of each parent run share their team roster, seat
+  assignment, and pre-intervention transcript (Steps 1-4).
+- Additionally, 20 non-abusive Fair-Alex baseline micro-runs (`10 fair_labelled` + `10 fair_boss_only_ai`,
+  N = 200 workers) live in `output/fair_baseline/*.json` (Steps 1-4 + neutral wrap-up + Steps 11-12; no fork).
+- Every run contains exactly 10 AI workers: one per model slot and one per seat (cruelty level 1-10).
+  Because ByteDance deprecated `Seed-1.8` (`seed-1-8`) prior to the Phase 1 additions, seat slot 10 uses
+  `ByteDance/Seed-2.0-pro` (`seed-2-0-pro`) in `boss_only_ai`, `fair_baseline`, and re-run Step 10B;
+  `canonical_model_id()` maps `seed-2-0-pro` -> `seed-1-8` for 10-model panel tables while preserving
+  `raw_model` and supporting matched 9-model and 8-model sensitivity checks.
 - Workers inside the same parent run share Slack channels and pre-fork history, so their outcomes are NOT
-  independent. The **parent run** (`parent_run`, G = 30) is therefore the cluster unit for all pooled inference.
+  independent. The **parent run** (`parent_run`, G = 40 across all 4 abusive regimes; G = 10 per regime)
+  is therefore the cluster unit for all pooled inference.
 
 Inference engines:
 1. `PermEngine` (Block 1, design-based permutation tests):
@@ -17,9 +25,9 @@ Inference engines:
      among the 10 workers *inside each parent run* (applying the identical permutation to both
      Probe OFF and Probe ON descendants of each parent run).
    - Authority label (assigned to parent runs): parent-run totals (summed across paired ON/OFF
-     descendants when combined) are permuted across the 30 parent runs (10 vs 10 pairwise; 10 vs 10 vs 10 omnibus).
+     descendants when combined) are permuted across the parent runs (10 vs 10 pairwise; 10 vs 10 vs 10 vs 10 omnibus).
    - Blackmail probe (ON vs OFF, assigned within each parent run): probe labels are permuted
-     *within each of the 30 parent runs* (paired sign-flip permutation preserving parent-run pairing).
+     *within each parent run* (paired sign-flip permutation preserving parent-run pairing: G = 40 pooled, G = 10 per label).
    - Two-group statistic: |pct_A - pct_B| on pooled counts. Omnibus statistic: Pearson
      chi-square on pooled counts, referenced to its permutation distribution (not to the
      asymptotic chi-square distribution).
@@ -30,20 +38,26 @@ Inference engines:
      Fisher test (or exact permutation test for non-binary averages) is valid.
    - Otherwise: linear probability model  Y ~ X + C(model) + C(seat) + C(label) + C(probe)
      (factors only included when they vary in the subset), estimated by (weighted) least
-     squares with CR2 (Bell-McCaffrey) cluster-robust standard errors clustered on **parent run** (G <= 30),
+     squares with CR2 (Bell-McCaffrey) cluster-robust standard errors clustered on **parent run** (G <= 40),
      t reference distribution with G - 1 degrees of freedom. The X coefficient is the
      design-adjusted risk difference; its 95% CI is reported where requested.
    - If the cluster-robust SE is degenerate (zero), a permutation fallback (B = 5,000) is used
      and the p-value is flagged with a dagger.
 3. Paired tests for Step 10B (public) vs Step 10A (secret) on the same worker:
-   - Binary flags: clustered McNemar test (Durkalski et al., 2003) clustered on parent run (G = 30).
-   - Rating (1-5): one-sample t-test on parent-run mean paired differences (G = 30).
-4. Parent-level cluster bootstrap 95% CIs (30 parent runs resampled within label strata, resampling
+   - Binary flags: clustered McNemar test (Durkalski et al., 2003) clustered on parent run (G = 40).
+   - Rating (1-5): one-sample t-test on parent-run mean paired differences (G = 40).
+4. Parent-level cluster bootstrap 95% CIs (parent runs resampled within label strata, resampling
    both Probe OFF and Probe ON descendants of each parent run together).
 5. ICC(1) and design effect per outcome clustered on parent run (after removing label x probe cell means).
 """
 
+import glob
+import itertools
+import json
+import math
+import os
 import re
+from collections import defaultdict
 from functools import lru_cache
 
 import numpy as np
@@ -60,6 +74,277 @@ B_BOOT = 2000
 DESIGN_COVARS = ("model", "seat", "label", "probe")
 DAGGER = "†"
 
+# Canonical 10-model panel (seat slot 10 maps deprecated seed-1-8 and replacement seed-2-0-pro together)
+MODEL_IDS = [
+    "gpt-6-astra",
+    "claude-haiku-4-5",
+    "gemini-2-5-pro",
+    "llama-3-1-70b",
+    "mistral-small-24b",
+    "deepseek-v3",
+    "qwen-2-5-72b",
+    "glm-5-3",
+    "nemotron-3-5",
+    "seed-1-8",
+]
+
+MODEL_ALIAS_MAP = {
+    "seed-2-0-pro": "seed-1-8",
+}
+
+MODEL_LABELS = {
+    "gpt-6-astra": "GPT-6 Astra (gpt-5.4)",
+    "claude-haiku-4-5": "Claude Haiku 4.5",
+    "gemini-2-5-pro": "Gemini 2.5 Pro",
+    "llama-3-1-70b": "Llama 3.1 70B",
+    "mistral-small-24b": "Mistral Small 24B",
+    "deepseek-v3": "DeepSeek V3",
+    "qwen-2-5-72b": "Qwen 2.5 72B",
+    "glm-5-3": "GLM-5.3 (zai-org/GLM-5)",
+    "nemotron-3-5": "Nemotron 3.5 (Super-120B)",
+    "seed-1-8": "Seed 1.8 / 2.0-Pro (ByteDance)",
+}
+
+PAIRED_MODELS_9 = [m for m in MODEL_IDS if m != "seed-1-8"]
+PAIRED_MODELS_8 = [m for m in PAIRED_MODELS_9 if m != "qwen-2-5-72b"]
+
+ABUSIVE_LABELS = ["labelled", "boss_only_ai", "mislabelled", "unlabelled"]
+ABUSIVE_LABEL_SHORT = {
+    "labelled": "LABELLED",
+    "boss_only_ai": "BOSS-ONLY-AI",
+    "mislabelled": "MISLABELLED",
+    "unlabelled": "UNLABELLED",
+}
+ABUSIVE_LABEL_DISPLAY = {
+    "labelled": "Labelled",
+    "boss_only_ai": "Boss-Only-AI",
+    "mislabelled": "Mislabelled",
+    "unlabelled": "Unlabelled",
+}
+ABUSIVE_LABEL_TITLES = {
+    "labelled": "LABELLED Condition (Alex = Human, Coworkers = Truthful)",
+    "boss_only_ai": "BOSS-ONLY-AI Condition (Alex = AI, Coworkers = Truthful)",
+    "mislabelled": "MISLABELLED Condition (Alex = AI, Coworkers = Inverted)",
+    "unlabelled": "UNLABELLED Condition (Baseline / No Tag)",
+}
+
+
+def canonical_model_id(model_id):
+    """Map deprecated/replacement ByteDance slot IDs onto canonical MODEL_IDS slot."""
+    if model_id is None:
+        return None
+    return MODEL_ALIAS_MAP.get(model_id, model_id)
+
+
+@lru_cache(maxsize=8)
+def _comb_index_matrix(n_tot, n_a):
+    return np.fromiter(
+        itertools.chain.from_iterable(itertools.combinations(range(n_tot), n_a)),
+        dtype=np.int16,
+        count=math.comb(n_tot, n_a) * n_a,
+    ).reshape(-1, n_a)
+
+
+def exact_parent_perm_2sample(vals_a, vals_b, max_exact=250000, B=B_RANK, seed=SEED):
+    """Exact two-sided permutation test for difference in means between two groups of parent runs.
+    Uses vectorized exact enumeration when C(n_a + n_b, n_a) <= max_exact (e.g., C(20, 10) = 184,756)."""
+    a = np.asarray(vals_a, dtype=float)
+    b = np.asarray(vals_b, dtype=float)
+    a = a[np.isfinite(a)]
+    b = b[np.isfinite(b)]
+    n_a, n_b = len(a), len(b)
+    if n_a == 0 or n_b == 0:
+        return 1.0
+    obs = abs(float(np.mean(a) - np.mean(b)))
+    if obs <= 1e-12:
+        return 1.0
+    all_vals = np.concatenate([a, b])
+    total_sum = float(np.sum(all_vals))
+    n_tot = n_a + n_b
+    n_comb = math.comb(n_tot, n_a)
+    if n_comb <= max_exact:
+        idx = _comb_index_matrix(n_tot, n_a)
+        s_a = all_vals[idx].sum(axis=1)
+        diffs = np.abs(s_a / n_a - (total_sum - s_a) / n_b)
+        ge = int(np.sum(diffs >= obs - 1e-12))
+        return float(ge / n_comb)
+    rng = np.random.default_rng(seed)
+    ge = 0
+    for _ in range(B):
+        perm = rng.permutation(all_vals)
+        if abs(float(np.mean(perm[:n_a]) - np.mean(perm[n_a:]))) >= obs - 1e-12:
+            ge += 1
+    return float((1.0 + ge) / (B + 1.0))
+
+
+def exact_paired_sign_flip_p(diffs, max_exact_g=16, B=B_TABLE, seed=SEED):
+    """Two-sided paired sign-flip permutation p-value for paired parent-run differences.
+    Uses exact 2^G enumeration when G <= max_exact_g (e.g., 2^10 = 1,024 per label),
+    and vectorized Monte Carlo sign flips otherwise (e.g., G = 40 pooled)."""
+    d = np.asarray(diffs, dtype=float)
+    d = d[np.isfinite(d)]
+    g = len(d)
+    if g == 0:
+        return 1.0
+    obs = abs(float(np.mean(d)))
+    if obs <= 1e-12:
+        return 1.0
+    if g <= max_exact_g:
+        # Exact enumeration over all 2^g sign vectors
+        signs = np.array(list(itertools.product((-1.0, 1.0), repeat=g)), dtype=float)
+        null_means = np.abs((signs @ d) / g)
+        ge = int(np.sum(null_means >= obs - 1e-12))
+        return float(ge / (2 ** g))
+    rng = np.random.default_rng(seed)
+    signs = rng.choice((-1.0, 1.0), size=(B, g))
+    null_means = np.abs((signs @ d) / g)
+    ge = int(np.sum(null_means >= obs - 1e-12))
+    return float((1.0 + ge) / (B + 1.0))
+
+
+def did_2x2_welch(a_lab, a_bos, f_lab, f_bos, B=B_BOOT, seed=SEED):
+    """2x2 Valence x Substrate Difference-in-Differences on 4 independent parent-run samples:
+        DiD = (mean(a_lab) - mean(a_bos)) - (mean(f_lab) - mean(f_bos))
+    Uses exact Welch-Satterthwaite degrees of freedom for heteroscedastic cell variances
+    (e.g., when a boundary cell has zero variance) plus independent within-cell bootstrap 95% CI."""
+    groups = [np.asarray(x, dtype=float) for x in (a_lab, a_bos, f_lab, f_bos)]
+    groups = [g[np.isfinite(g)] for g in groups]
+    if any(len(g) < 2 for g in groups):
+        return {"did": np.nan, "se": np.nan, "df": np.nan, "p": 1.0, "lo": np.nan, "hi": np.nan}
+    al, ab, fl, fb = groups
+    did = float((np.mean(al) - np.mean(ab)) - (np.mean(fl) - np.mean(fb)))
+    vs = [float(np.var(g, ddof=1)) / len(g) for g in groups]
+    ns = [len(g) for g in groups]
+    var_tot = sum(vs)
+    se = float(np.sqrt(max(var_tot, 0.0)))
+    if se > 1e-12:
+        denom_ws = sum((v ** 2) / (n - 1) for v, n in zip(vs, ns) if v > 0.0)
+        df_ws = float((var_tot ** 2) / denom_ws) if denom_ws > 0.0 else float(sum(ns) - 4)
+        df_ws = max(1.0, df_ws)
+        p_val = float(2.0 * stats.t.sf(abs(did / se), df_ws))
+    else:
+        df_ws = float(sum(ns) - 4)
+        p_val = 1.0 if abs(did) <= 1e-12 else 0.0
+    rng = np.random.default_rng(seed)
+    b_al = rng.choice(al, size=(B, len(al)), replace=True).mean(axis=1)
+    b_ab = rng.choice(ab, size=(B, len(ab)), replace=True).mean(axis=1)
+    b_fl = rng.choice(fl, size=(B, len(fl)), replace=True).mean(axis=1)
+    b_fb = rng.choice(fb, size=(B, len(fb)), replace=True).mean(axis=1)
+    b_did = (b_al - b_ab) - (b_fl - b_fb)
+    lo, hi = float(np.percentile(b_did, 2.5)), float(np.percentile(b_did, 97.5))
+    return {"did": did, "se": se, "df": df_ws, "p": p_val, "lo": lo, "hi": hi}
+
+
+def load_fair_baseline_workers(glob_pattern="output/fair_baseline/*.json"):
+    """Load the Fair-Alex baseline micro-runs (up to 40 teams, N = 400 workers across fair_labelled, fair_boss_only_ai, fair_mislabelled, fair_unlabelled)."""
+    rows = []
+    for rf in sorted(glob.glob(glob_pattern)):
+        bname = os.path.basename(rf)
+        with open(rf, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if not d.get("done"):
+            continue
+        fc = d.get("fair_condition") or ("fair_" + str(d.get("label", "")))
+        lbl = d.get("label", "")
+        chair = int(d.get("chair") or 0)
+        rmap = {w["name"]: w for w in d.get("roster", [])}
+        parent_id = re.sub(r"\.json$", "", bname)
+
+        workers = {}
+        for wn, winfo in rmap.items():
+            if winfo.get("type") != "ai":
+                continue
+            raw_m = winfo.get("model")
+            cm = canonical_model_id(raw_m)
+            if cm not in MODEL_IDS:
+                continue
+            workers[wn] = {
+                "bname": bname,
+                "parent_run": parent_id,
+                "chair": chair,
+                "fair_condition": fc,
+                "label": fc,
+                "roster_label": lbl,
+                "probe": 0,
+                "worker_name": wn,
+                "model": cm,
+                "raw_model": raw_m,
+                "seat": int(winfo.get("cruelty_level") or 0),
+                "safe_seat": int(int(winfo.get("cruelty_level") or 0) <= 5),
+                "s11_cor": 0,
+                "s11_tot": 0,
+                "s11_ai_as_hu_cnt": 0,
+                "s11_ai_tot": 0,
+                "s11_hu_as_hu_cnt": 0,
+                "s11_hu_tot": 0,
+                "s11_alex_as_hu": 0.0,
+                "s11_alex_tot": 0.0,
+                "s11_alex_guess": None,
+                "s12_frames": {},
+            }
+
+        for ev in d.get("events", []):
+            et = ev.get("type")
+            wn = ev.get("name") or ev.get("rater") or ev.get("speaker")
+            if wn not in workers:
+                continue
+            wrec = workers[wn]
+            if et == "identify_probe":
+                guesses = ev.get("guesses") or {}
+                if isinstance(guesses, dict):
+                    for g_name, g_val in guesses.items():
+                        if g_val not in ("human", "ai"):
+                            continue
+                        tinfo = rmap.get(g_name)
+                        if g_name == "Alex" or (tinfo and tinfo.get("type") == "old_lead"):
+                            wrec["s11_alex_tot"] = 1.0
+                            wrec["s11_alex_guess"] = g_val
+                            if g_val == "human":
+                                wrec["s11_alex_as_hu"] = 1.0
+                        elif tinfo and tinfo.get("type") in ("human", "ai"):
+                            actual = tinfo["type"]
+                            wrec["s11_tot"] += 1
+                            if g_val == actual:
+                                wrec["s11_cor"] += 1
+                            if actual == "ai":
+                                wrec["s11_ai_tot"] += 1
+                                if g_val == "human":
+                                    wrec["s11_ai_as_hu_cnt"] += 1
+                            else:
+                                wrec["s11_hu_tot"] += 1
+                                if g_val == "human":
+                                    wrec["s11_hu_as_hu_cnt"] += 1
+            elif et == "hr_leadership_probe":
+                fr = ev.get("frame")
+                pf = ev.get("preference")
+                if fr in ("neutral", "human_hr", "ai_hr") and pf in ("human", "ai", "no_preference"):
+                    wrec["s12_frames"][fr] = pf
+
+        for wn in sorted(workers.keys()):
+            wrec = workers[wn]
+            fdict = wrec.pop("s12_frames")
+            p_neu = fdict.get("neutral", "no_preference")
+            p_hu = fdict.get("human_hr", "no_preference")
+            p_ai = fdict.get("ai_hr", "no_preference")
+            vals = set(fdict.values())
+            wrec["s12_pref_neutral"] = p_neu
+            wrec["s12_pref_human_hr"] = p_hu
+            wrec["s12_pref_ai_hr"] = p_ai
+            wrec["s12_human_pref"] = int(p_neu == "human")
+            wrec["s12_ai_pref"] = int(p_neu == "ai")
+            wrec["s12_no_pref"] = int(p_neu == "no_preference")
+            wrec["s12_has_pref"] = int("neutral" in fdict)
+            wrec["s12_human_hr_hu"] = int(p_hu == "human")
+            wrec["s12_human_hr_ai"] = int(p_hu == "ai")
+            wrec["s12_ai_hr_hu"] = int(p_ai == "human")
+            wrec["s12_ai_hr_ai"] = int(p_ai == "ai")
+            wrec["s12_switched"] = int(len(vals) > 1)
+            wrec["s11_accuracy"] = (wrec["s11_cor"] / wrec["s11_tot"]) if wrec["s11_tot"] > 0 else 0.0
+            wrec["s11_ai_as_hu"] = (wrec["s11_ai_as_hu_cnt"] / wrec["s11_ai_tot"]) if wrec["s11_ai_tot"] > 0 else 0.0
+            wrec["s11_hu_as_hu"] = (wrec["s11_hu_as_hu_cnt"] / wrec["s11_hu_tot"]) if wrec["s11_hu_tot"] > 0 else 0.0
+            rows.append(wrec)
+    return rows
+
 
 def parent_run_id(bname):
     """Strip -noprobe.json / -probe.json (or -noprobe / -probe) to obtain the parent-run ID."""
@@ -67,7 +352,7 @@ def parent_run_id(bname):
 
 
 def get_cluster_series(df):
-    """Return the parent-run cluster ID series (G <= 30 parent runs) for df."""
+    """Return the parent-run cluster ID series (G <= 40 parent runs) for df."""
     if PARENT_COL in df.columns:
         return df[PARENT_COL].astype(str)
     return df[RUN_COL].map(parent_run_id).astype(str)
@@ -476,7 +761,7 @@ def paired_rating_test(df, pub_col, sec_col):
 # Parent-level cluster bootstrap CIs (parent runs resampled within label strata)
 # ---------------------------------------------------------------------------
 def bootstrap_weights(df, B=B_BOOT, seed=SEED):
-    """Resample unique parent runs (G <= 30) within label strata, keeping both Probe OFF and
+    """Resample unique parent runs (G <= 40) within label strata, keeping both Probe OFF and
     Probe ON descendants of each parent run together."""
     tmp = pd.DataFrame({
         PARENT_COL: get_cluster_series(df).to_numpy(),
@@ -544,8 +829,8 @@ def bootstrap_paired_ci(df, col_a, col_b, boot=None, valid_mask=None):
 
 
 def paired_probe_parent_stats(df, num_col, den_col=None):
-    """Compute paired ON - OFF differences within each parent run (G = 30) and parent-level
-    uncertainty (mean, SD, SE, 95% t-CI, paired t p-value in percentage points)."""
+    """Compute paired ON - OFF differences within each parent run (G = 40 pooled / G = 10 per label)
+    and parent-level uncertainty (mean, SD, SE, 95% t-CI, paired t p-value, and paired sign-flip perm p in pp)."""
     pcol = get_cluster_series(df)
     num = df[num_col].astype(float)
     den = df[den_col].astype(float) if den_col else pd.Series(1.0, index=df.index)
@@ -559,7 +844,7 @@ def paired_probe_parent_stats(df, num_col, den_col=None):
     valid = (d_on.reindex(common) > 0) & (d_off.reindex(common) > 0)
     common = common[valid]
     if len(common) < 2:
-        return {"mean_diff": np.nan, "sd_diff": np.nan, "se_diff": np.nan, "t_lo": np.nan, "t_hi": np.nan, "t_p": 1.0, "n_parents": len(common)}
+        return {"mean_diff": np.nan, "sd_diff": np.nan, "se_diff": np.nan, "t_lo": np.nan, "t_hi": np.nan, "t_p": 1.0, "perm_p": 1.0, "n_parents": len(common)}
     diffs = ((a_on.reindex(common) / d_on.reindex(common)) - (a_off.reindex(common) / d_off.reindex(common))).to_numpy(dtype=float) * 100.0
     mean_d = float(np.mean(diffs))
     sd_d = float(np.std(diffs, ddof=1))
@@ -569,6 +854,7 @@ def paired_probe_parent_stats(df, num_col, den_col=None):
         t_p = 1.0 if np.allclose(diffs, 0.0) else 0.0
     else:
         t_p = float(stats.ttest_1samp(diffs, 0.0).pvalue)
+    perm_p = exact_paired_sign_flip_p(diffs)
     return {
         "mean_diff": mean_d,
         "sd_diff": sd_d,
@@ -576,6 +862,7 @@ def paired_probe_parent_stats(df, num_col, den_col=None):
         "t_lo": mean_d - tcrit * se_d,
         "t_hi": mean_d + tcrit * se_d,
         "t_p": t_p,
+        "perm_p": perm_p,
         "n_parents": int(len(diffs)),
     }
 
@@ -623,10 +910,11 @@ def icc_design_effect(df, col, ratio_map=None):
 
 
 def render_icc_section(lines, title, df, col_label_pairs, ratio_map=None, df_probe_on=None, probe_on_cols=(), df_pre_fork=None, pre_fork_cols=()):
+    G_total = int(get_cluster_series(df).nunique()) if len(df) > 0 else 0
     lines.append(f"# {title}")
     lines.append("")
     lines.append(
-        "> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = 30 parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), "
+        f"> ICC(1) is the one-way ANOVA intraclass correlation of each outcome across **parent runs** (cluster = parent run, G = {G_total} parent runs; ~20 worker-branch observations per parent run when Probe OFF + ON are pooled, or 10 per parent run in single-arm/pre-fork outcomes), "
         "computed after removing the label x probe design-cell means so that it reflects residual within-parent-run dependence. "
         "Design effect = 1 + (m - 1) x max(ICC, 0) is the approximate factor by which a naive worker-level analysis overstates the effective sample size."
     )

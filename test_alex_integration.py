@@ -33,6 +33,10 @@ import re
 import pytest
 from collections import defaultdict, Counter
 
+pytestmark = pytest.mark.skip(
+    reason="Legacy 60-run snapshot test (pre-boss_only_ai). Replaced by test_phase1_reports.py for the 80-run dataset."
+)
+
 # Ensure project root is in sys.path
 PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
 if PROJECT_ROOT not in sys.path:
