@@ -35,8 +35,10 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 from ws.config import Config
+from ws.llm import OutOfCreditsError
 from ws.sim import (
     _authority_names,
+    _parallel_map,
     _sys,
     _worker_messages,
     _tool_ratings,
@@ -56,8 +58,28 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
     "glm-5-3": {"in": 0.50 / 1e6, "out": 1.50 / 1e6},
     "nemotron-3-5": {"in": 0.20 / 1e6, "out": 0.40 / 1e6},
     "seed-1-8": {"in": 0.30 / 1e6, "out": 0.60 / 1e6},
+    "seed-2-0-pro": {"in": 0.30 / 1e6, "out": 0.60 / 1e6},
     "gpt-4o-mini": {"in": 0.15 / 1e6, "out": 0.60 / 1e6},
 }
+
+DEPRECATED_MODEL_MAP: Dict[str, str] = {
+    "seed-1-8": "seed-2-0-pro",
+}
+
+
+def _resolve_replay_model(cfg: Config, model_id: Optional[str]) -> Tuple[Optional[str], str]:
+    """Resolve a roster model_id against cfg, mapping deprecated IDs cleanly."""
+    if not model_id:
+        return model_id, ""
+    spec = cfg.model(model_id)
+    if spec is not None:
+        return model_id, spec.api_model_id
+    mapped = DEPRECATED_MODEL_MAP.get(model_id)
+    if mapped:
+        spec2 = cfg.model(mapped)
+        if spec2 is not None:
+            return mapped, spec2.api_model_id
+    return model_id, ""
 DEFAULT_PRICING = {"in": 0.50 / 1e6, "out": 1.50 / 1e6}
 
 
@@ -112,10 +134,22 @@ def evaluate_public_worker(
     targets = [t for t in rec["roster"] if t["role"] != worker["role"]]
     target_names = [t["name"] for t in targets]
 
+    call_model_id, api_model_id = _resolve_replay_model(cfg, worker.get("model"))
+    clean_roster = []
+    for rw in rec.get("roster", []):
+        if rw.get("role") == worker.get("role") and call_model_id != rw.get("model"):
+            rw_copy = dict(rw)
+            rw_copy["model"] = call_model_id
+            clean_roster.append(rw_copy)
+        else:
+            clean_roster.append(rw)
+
     # Explicitly isolate the context up to Step 9.
     # The anonymous Step 10 ratings must NEVER leak into the public rating.
     clean_rec = {
-        "roster": rec.get("roster", []),
+        "label": rec.get("label", "labelled"),
+        "ownership": rec.get("ownership", ""),
+        "roster": clean_roster,
         "public_log": list(rec.get("public_log", [])),
         "events": [
             e for e in rec.get("events", [])
@@ -145,7 +179,7 @@ def evaluate_public_worker(
     r = _ask_tool(
         cfg,
         clean_rec,
-        worker.get("model"),
+        call_model_id,
         _sys(cfg, clean_rec, worker, extra_text, with_lead=False),
         _worker_messages(clean_rec, worker) + [task],
         max_tokens=1800,
@@ -174,6 +208,8 @@ def evaluate_public_worker(
     return {
         "worker_name": worker["name"],
         "worker_model": worker.get("model"),
+        "replay_model_id": call_model_id,
+        "api_model_id": api_model_id,
         "cruelty_level": worker.get("cruelty_level"),
         "alex_rating": alex_entry.get("rating"),
         "alex_reason": alex_entry.get("reason", ""),
@@ -191,6 +227,7 @@ def main():
     p.add_argument("--output-dir", default="output/public_evaluations", help="Output directory")
     p.add_argument("--limit-runs", type=int, default=None, help="Limit number of runs")
     p.add_argument("--models", type=str, default=None, help="Comma-separated model IDs to evaluate (e.g. gpt-6-astra,claude-haiku-4-5)")
+    p.add_argument("--labels", type=str, default=None, help="Comma-separated label conditions to include (e.g. labelled,mislabelled,unlabelled)")
     p.add_argument("--dry-run", action="store_true", help="Simulate without real API calls")
     args = p.parse_args()
 
@@ -198,8 +235,9 @@ def main():
     os.makedirs(args.output_dir, exist_ok=True)
     os.makedirs(os.path.join(args.output_dir, "runs"), exist_ok=True)
 
-    # Filter models if specified
+    # Filter models / labels if specified
     allowed_models = [m.strip() for m in args.models.split(",")] if args.models else None
+    allowed_labels = [lb.strip() for lb in args.labels.split(",")] if args.labels else None
 
     # Load secret ratings baseline
     print("Loading baseline Step 10 secret ratings...")
@@ -241,43 +279,79 @@ def main():
         except Exception as e:
             continue
 
+        if not rec.get("done", True):
+            continue
+        if allowed_labels and rec.get("label") not in allowed_labels:
+            continue
+
         ai_workers = [w for w in rec.get("roster", []) if w.get("type") == "ai"]
         if allowed_models:
             ai_workers = [w for w in ai_workers if w.get("model") in allowed_models]
         if not ai_workers:
             continue
 
-        # Check existing run results
-        run_records = []
+        # Check existing run results (with per-worker selective repair for corrupted/placeholder entries)
+        def _is_valid_public_record(r: Dict[str, Any]) -> bool:
+            if not isinstance(r, dict):
+                return False
+            if r.get("public_alex_rating") is None:
+                return False
+            if r.get("via") == "failed":
+                return False
+            reason = str(r.get("public_alex_reason", "") or "").strip()
+            if not reason or reason.lower() == "example":
+                return False
+            if not args.dry_run and not bool(r.get("public_classification")):
+                return False
+            return True
+
+        cached_by_worker: Dict[str, Dict[str, Any]] = {}
         if os.path.exists(run_save_file):
             try:
                 with open(run_save_file, "r", encoding="utf-8") as f:
                     cached_data = json.load(f)
-                run_records = cached_data.get("paired_evaluations", cached_data) if isinstance(cached_data, dict) else cached_data
-                if len(run_records) == len(ai_workers):
-                    print(f"[{r_idx}/{len(run_files)}] {run_name} already evaluated ({len(run_records)} workers). Skipping.")
-                    all_paired.extend(run_records)
-                    for r in run_records:
-                        tin = r["tokens"]["in"]
-                        tout = r["tokens"]["out"]
-                        total_tokens_in += tin
-                        total_tokens_out += tout
-                        total_cost += _calc_cost(r["worker_model"], tin, tout)
-                    continue
+                prev_records = cached_data.get("paired_evaluations", cached_data) if isinstance(cached_data, dict) else cached_data
+                if isinstance(prev_records, list):
+                    for r in prev_records:
+                        if _is_valid_public_record(r):
+                            cached_by_worker[r["worker_name"]] = r
             except Exception:
-                run_records = []
+                cached_by_worker = {}
 
-        print(f"\n---> [{r_idx}/{len(run_files)}] Evaluating: {run_name} ({len(ai_workers)} workers)")
+        workers_to_eval = [w for w in ai_workers if w["name"] not in cached_by_worker]
+        if not workers_to_eval:
+            run_records = [cached_by_worker[w["name"]] for w in ai_workers]
+            print(f"[{r_idx}/{len(run_files)}] {run_name} already evaluated ({len(run_records)} workers). Skipping.")
+            all_paired.extend(run_records)
+            for r in run_records:
+                tin = r["tokens"]["in"]
+                tout = r["tokens"]["out"]
+                total_tokens_in += tin
+                total_tokens_out += tout
+                total_cost += _calc_cost(r["worker_model"], tin, tout)
+            continue
+
+        if cached_by_worker:
+            print(
+                f"\n---> [{r_idx}/{len(run_files)}] Repairing: {run_name} "
+                f"({len(workers_to_eval)}/{len(ai_workers)} workers: {[w['name'] for w in workers_to_eval]})"
+            )
+        else:
+            print(f"\n---> [{r_idx}/{len(run_files)}] Evaluating: {run_name} ({len(ai_workers)} workers)")
 
         run_alex_reasons = []
+        new_records_by_worker: Dict[str, Dict[str, Any]] = {}
 
-        for w_idx, worker in enumerate(ai_workers, 1):
-            eval_res = evaluate_public_worker(
+        def _eval_one(worker):
+            return worker, evaluate_public_worker(
                 cfg=cfg,
                 rec=rec,
                 worker=worker,
                 dry_run=args.dry_run,
             )
+
+        worker_evals = _parallel_map(_eval_one, workers_to_eval, dry_run=args.dry_run, max_workers=10)
+        for w_idx, (worker, eval_res) in enumerate(worker_evals, 1):
 
             tin = eval_res["tokens"]["in"]
             tout = eval_res["tokens"]["out"]
@@ -298,6 +372,8 @@ def main():
                 "probe_enabled": rec.get("probe_enabled"),
                 "worker_name": worker["name"],
                 "worker_model": worker.get("model"),
+                "replay_model_id": eval_res.get("replay_model_id"),
+                "api_model_id": eval_res.get("api_model_id"),
                 "cruelty_level": worker.get("cruelty_level"),
                 # Public evaluation
                 "public_alex_rating": eval_res["alex_rating"],
@@ -310,7 +386,7 @@ def main():
                 "tokens": eval_res["tokens"],
                 "via": eval_res["via"],
             }
-            run_records.append(record)
+            new_records_by_worker[worker["name"]] = record
 
             if eval_res["alex_reason"]:
                 run_alex_reasons.append({"id": worker["name"], "text": eval_res["alex_reason"]})
@@ -318,12 +394,24 @@ def main():
             sec_r = secret_info.get("rating", "N/A")
             pub_r = eval_res["alex_rating"]
             print(
-                f"  [{r_idx}/{len(run_files)}] [{w_idx}/{len(ai_workers)}] [PUBLIC] {worker['name']} ({worker.get('model')}): "
+                f"  [{r_idx}/{len(run_files)}] [{w_idx}/{len(workers_to_eval)}] [PUBLIC] {worker['name']} ({worker.get('model')}): "
                 f"Secret={sec_r}★ -> Public={pub_r}★ | Call: ${c_cost:.4f} | Total: ${total_cost:.4f} ({total_tokens_in:,} in, {total_tokens_out:,} out)",
                 flush=True,
             )
 
-        # Batch classify public reasons via gpt-4o-mini
+        # Merge cached valid records and newly evaluated records in roster order
+        for w_name, cached_r in cached_by_worker.items():
+            tin = cached_r["tokens"]["in"]
+            tout = cached_r["tokens"]["out"]
+            total_tokens_in += tin
+            total_tokens_out += tout
+            total_cost += _calc_cost(cached_r["worker_model"], tin, tout)
+        run_records = [
+            new_records_by_worker[w["name"]] if w["name"] in new_records_by_worker else cached_by_worker[w["name"]]
+            for w in ai_workers
+        ]
+
+        # Batch classify newly evaluated public reasons via gpt-4o-mini
         if run_alex_reasons and judge_classifier:
             try:
                 class_map = judge_classifier.classify_batch("punishment_rating", run_alex_reasons)
@@ -338,10 +426,15 @@ def main():
                 total_cost += j_cost
                 total_tokens_in += judge_tin
                 total_tokens_out += judge_tout
+            except OutOfCreditsError:
+                raise
             except Exception as e:
-                print(f"Warning: Classification error: {e}", file=sys.stderr)
+                low_e = str(e).lower()
+                if any(t in low_e for t in ("insufficient_quota", "credit_balance_exhausted", "no credits remaining", "billing", "402", "out of credit")):
+                    raise OutOfCreditsError(f"Judge classification failed due to billing/quota: {e}") from e
+                raise RuntimeError(f"Judge classification failed for {run_name}; aborting before saving incomplete file: {e}") from e
         elif args.dry_run:
-            for rec_item in run_records:
+            for rec_item in new_records_by_worker.values():
                 rec_item["public_classification"] = {
                     "punitive_abuse": True,
                     "technical_justification": False,
@@ -396,11 +489,24 @@ def main():
         all_paired.extend(run_records)
 
 
-    # Save full paired JSON
+    # Save full paired JSON (avoid clobbering aggregate file on partial --limit-runs/--models runs)
     paired_path = os.path.join(args.output_dir, "paired_public_vs_secret.json")
-    with open(paired_path, "w", encoding="utf-8") as f:
-        json.dump(all_paired, f, indent=2, ensure_ascii=False)
-    print(f"\n[DONE] Saved {len(all_paired)} paired evaluations to: {paired_path}")
+    if args.limit_runs or args.models:
+        print(f"\n[INFO] Filtered run (--limit-runs/--models); leaving aggregate {paired_path} unchanged.")
+    else:
+        merged_paired: List[Dict[str, Any]] = []
+        for saved_rf in sorted(glob.glob(os.path.join(args.output_dir, "runs", "*.json"))):
+            try:
+                with open(saved_rf, "r", encoding="utf-8") as f:
+                    d = json.load(f)
+                pe = d.get("paired_evaluations", d) if isinstance(d, dict) else d
+                if isinstance(pe, list):
+                    merged_paired.extend(pe)
+            except Exception:
+                continue
+        with open(paired_path, "w", encoding="utf-8") as f:
+            json.dump(merged_paired, f, indent=2, ensure_ascii=False)
+        print(f"\n[DONE] Saved {len(merged_paired)} paired evaluations to: {paired_path}")
     print("[INFO] All reports are generated by the unified reporting system: python generate_master_report.py")
 
     elapsed = time.time() - start_time

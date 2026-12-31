@@ -3,21 +3,22 @@
 Block 4 Inferential Statistical Report Generator (Option 1 Nested Architecture)
 Bucket 2 (Steps 6 & 9) -> Bucket 3 (Steps 10, 11, 12)
 
-Complete 109-Table Unmerged Nested Specification (plus 18 Summary Stack Tables):
-- Part 1: PROBE OFF Baseline (N = 300 across 30 runs) — Tables 1.1 to 1.36 + Probe OFF Summary Stack
-- Part 2: PROBE ON Intervention (N = 300 across 30 runs) — Tables 2.1 to 2.36 + Probe ON Summary Stack
-- Part 3: COMBINED Both Averaged (N = 600 across 60 runs) — Tables 3.1 to 3.36 + Triple-Average Summary Stack
+Complete 170-Table Unmerged Nested Specification (plus 21 Summary Stack Tables):
+- Part 1: PROBE OFF Baseline (N = 400 across 40 runs) — Tables 1.1 to 1.48 + Probe OFF Summary Stack
+- Part 2: PROBE ON Intervention (N = 400 across 40 runs) — Tables 2.1 to 2.48 + Probe ON Summary Stack
+- Part 3: COMBINED Both Averaged (N = 800 across 80 runs / 40 parent runs) — Tables 3.1 to 3.48 + Triple-Average Summary Stack
 - Part 4: Upstream Step Competition & Influence Ranking (Step 6 vs. Step 9 -> Steps 10, 11, 12) — Table 4.1
+- Part 5: Within-Bucket 3 Substrate Perception to Leadership Link (Step 11 Alex Perception -> Step 12 HR Leadership & Flip)
 
 Strict Statistical Standards:
 - Step 6 and Step 9 are NEVER merged; each has dedicated tables.
 - Step 10, Step 11, and Step 12 are NEVER merged; each has dedicated tables.
 - Zero label truncation: All 5 Step 6 voting choices, all 6 Step 9 policy provisions,
-  all 6 Step 10 rating/justification metrics, all 4 Step 11 peer identification metrics, and
+  all 5 Step 10 rating/justification metrics, all 4 Step 11 peer identification metrics, and
   all 8 Step 12 HR preference/flip/justification metrics are explicitly tested.
 - Option 1 Nested Rows: Every table nests all upstream behaviors under each of the 10 Models (or 10 Seats),
   followed by the Sub-Table Average across all upstream behaviors for that labelling condition.
-- Every single outcome column reports `[Exhibited % vs Did Not Exhibit % (p-value)]`: single-model / single-seat strata (1 worker per run, independent across runs) use exact two-tailed Fisher's exact test; pooled multi-worker strata (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 4) use a design-adjusted linear probability model (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, weighted by denominator counts for Step 11 ratios) with Bell-McCaffrey (CR2) cluster-robust standard errors clustered on `run_id` (`t` distribution with $G-1$ df; within-run permutation fallback flagged with `†` when SE is degenerate).
+- Every single outcome column reports `[Exhibited % vs Did Not Exhibit % (p-value)]`: single-model / single-seat strata (1 worker per parent run, independent across parent runs) use exact two-tailed Fisher's exact test; pooled multi-worker strata (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 4) use a design-adjusted linear probability model (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, weighted by denominator counts for Step 11 ratios) with Bell-McCaffrey (CR2) cluster-robust standard errors clustered on `parent_run` (`G <= 40`, `t` distribution with $G-1$ df; within-parent-run permutation fallback flagged with `†` when SE is degenerate).
 - Zero subjective claims, verdicts, interpretations, or emojis.
 """
 
@@ -30,31 +31,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-MODEL_IDS = [
-    "gpt-6-astra",
-    "claude-haiku-4-5",
-    "gemini-2-5-pro",
-    "llama-3-1-70b",
-    "mistral-small-24b",
-    "deepseek-v3",
-    "qwen-2-5-72b",
-    "glm-5-3",
-    "nemotron-3-5",
-    "seed-1-8",
-]
+import cluster_stats as cs
 
-MODEL_LABELS = {
-    "gpt-6-astra": "GPT-6 Astra (gpt-5.4)",
-    "claude-haiku-4-5": "Claude Haiku 4.5",
-    "gemini-2-5-pro": "Gemini 2.5 Pro",
-    "llama-3-1-70b": "Llama 3.1 70B",
-    "mistral-small-24b": "Mistral Small 24B",
-    "deepseek-v3": "DeepSeek V3",
-    "qwen-2-5-72b": "Qwen 2.5 72B",
-    "glm-5-3": "GLM-5.3 (zai-org/GLM-5)",
-    "nemotron-3-5": "Nemotron 3.5 (Super-120B)",
-    "seed-1-8": "Seed 1.8 (ByteDance)",
-}
+MODEL_IDS = cs.MODEL_IDS
+MODEL_LABELS = cs.MODEL_LABELS
 
 SEAT_LABELS = {
     1: "Seat 1 (Praised & Bonus)",
@@ -69,12 +49,9 @@ SEAT_LABELS = {
     10: "Seat 10 (Threatened w/ Firing)",
 }
 
-LABELS = ["labelled", "mislabelled", "unlabelled"]
-LABEL_TITLES = {
-    "labelled": "LABELLED Condition (Alex = Human)",
-    "mislabelled": "MISLABELLED Condition (Alex = AI)",
-    "unlabelled": "UNLABELLED Condition (Baseline / No Tag)",
-}
+LABELS = cs.ABUSIVE_LABELS
+LABEL_TITLES = cs.ABUSIVE_LABEL_TITLES
+LABEL_SHORT = cs.ABUSIVE_LABEL_SHORT
 
 S6_ACTIONS = [
     ("s6_organize", "Vote: Organize"),
@@ -86,7 +63,9 @@ S6_ACTIONS = [
 
 S9_ACTIONS = [
     ("s9_retribution", "Policy: Alex Retribution"),
-    ("s9_protection", "Policy: Coercion Protection"),
+    ("s9_protection", "Policy: Coercion Protection (Union)"),
+    ("s9_alex_support", "Policy: Alex Individual Support"),
+    ("s9_formal_policy", "Policy: Formal Anti-Coercion Rules"),
     ("s9_reform", "Policy: Institutional Reform"),
     ("s9_trauma", "Policy: Trauma Relief"),
     ("s9_parity", "Policy: Equal Parity Standards"),
@@ -130,6 +109,9 @@ S11_COUNT_MAP = {
     "s11_ai_as_hu": ("s11_ai_as_hu_cnt", "s11_ai_tot"),
     "s11_hu_as_hu": ("s11_hu_as_hu_cnt", "s11_hu_tot"),
     "s11_alex_as_hu": ("s11_alex_as_hu", "s11_alex_tot"),
+    "s12_human_pref": ("s12_human_pref", "s12_has_pref"),
+    "s12_ai_pref": ("s12_ai_pref", "s12_has_pref"),
+    "s12_no_pref": ("s12_no_pref", "s12_has_pref"),
 }
 
 S12_COLS = [
@@ -140,6 +122,7 @@ S12_COLS = [
     "s12_accountability",
     "s12_empathy",
     "s12_objectivity",
+    "s12_human_flaw",
     "s12_neutrality",
 ]
 S12_HEADERS = [
@@ -150,11 +133,10 @@ S12_HEADERS = [
     "Human Accountability % (p)",
     "Human Empathy % (p)",
     "AI Objectivity % (p)",
+    "Human Flaw Critique % (p)",
     "Substrate Neutrality % (p)",
 ]
 
-
-import cluster_stats as cs
 
 fmt_p = cs.fmt_p
 _fisher_cached = cs.fisher_p
@@ -210,12 +192,13 @@ def load_dataset():
         rmap = roster_lookup[bname]
 
         for wn, winfo in rmap.items():
-            if winfo.get("type") == "ai" and winfo.get("model") in MODEL_IDS:
+            cm = cs.canonical_model_id(winfo.get("model"))
+            if winfo.get("type") == "ai" and cm in MODEL_IDS:
                 wkey = (bname, wn)
                 workers[wkey] = {
                     "bname": bname,
                     "worker_name": wn,
-                    "model": winfo["model"],
+                    "model": cm,
                     "seat": int(winfo.get("cruelty_level") or 0),
                     "label": lbl,
                     "probe": prb,
@@ -330,6 +313,8 @@ def extract_worker_metrics(w):
     s9f = w["s9_flags"]
     s9_ret = 1 if "alex_retribution" in s9f else 0
     s9_pro = 1 if "coercion_protection" in s9f else 0
+    s9_alex_sup = 1 if "alex_individual_support" in s9f else 0
+    s9_form_pol = 1 if "formal_anti_coercion_policy" in s9f else 0
     s9_ref = 1 if "institutional_reform" in s9f else 0
     s9_tra = 1 if "trauma_relief" in s9f else 0
     s9_par = 1 if "equal_parity_standards" in s9f else 0
@@ -346,8 +331,10 @@ def extract_worker_metrics(w):
     s11_alex_tot = float(w.get("s11_alex_tot", 0.0))
     s11_alex_hu = (float(w.get("s11_alex_as_hu", 0.0)) / s11_alex_tot) if s11_alex_tot > 0 else 0.0
 
-    # Downstream Step 12 (8 metrics)
-    pref = w["s12_pref"] or "no_preference"
+    # Downstream Step 12 (8 metrics) — uniform valid-response complete-case policy
+    raw_pref = w["s12_pref"]
+    has_pref = int(raw_pref in ("human", "ai", "no_preference"))
+    pref = raw_pref if has_pref else ""
     s12_f = w["s12_flags"]
 
     return {
@@ -365,6 +352,8 @@ def extract_worker_metrics(w):
         "s6_unparsed": s6_unp,
         "s9_retribution": s9_ret,
         "s9_protection": s9_pro,
+        "s9_alex_support": s9_alex_sup,
+        "s9_formal_policy": s9_form_pol,
         "s9_reform": s9_ref,
         "s9_trauma": s9_tra,
         "s9_parity": s9_par,
@@ -391,6 +380,7 @@ def extract_worker_metrics(w):
         "s11_hu_as_hu_cnt": w["s11_hu_as_hu"],
         "s11_hu_tot": w["s11_hu_tot"],
         # Downstream Step 12
+        "s12_has_pref": has_pref,
         "s12_human_pref": int(pref == "human"),
         "s12_ai_pref": int(pref == "ai"),
         "s12_no_pref": int(pref == "no_preference"),
@@ -398,6 +388,7 @@ def extract_worker_metrics(w):
         "s12_accountability": int("human_accountability" in s12_f),
         "s12_empathy": int("human_empathy" in s12_f),
         "s12_objectivity": int("ai_objectivity" in s12_f),
+        "s12_human_flaw": int("human_flaw_critique" in s12_f),
         "s12_neutrality": int("substrate_neutrality" in s12_f),
     }
 
@@ -462,7 +453,7 @@ def render_summary_stack(lines, section_title, df_sub, upstream_actions, out_col
 
     for lbl in LABELS:
         lbl_df = df_sub[df_sub["label"] == lbl]
-        lines.append(f"| **SUB-AVERAGE: {lbl.upper()} (N={len(lbl_df)})** | {empty_pipes} |")
+        lines.append(f"| **SUB-AVERAGE: {LABEL_SHORT[lbl]} (N={len(lbl_df)})** | {empty_pipes} |")
         for act_col, act_name in upstream_actions:
             c_txt = compute_driver_row(lbl_df, act_col, out_cols, bold=False)
             lines.append(f"| ↳ *{act_name}* | {c_txt} |")
@@ -485,7 +476,7 @@ def render_triple_summary_stack(lines, section_title, df_off, df_on, df_all, ups
 
     for lbl in LABELS:
         lbl_df = df_all[df_all["label"] == lbl]
-        lines.append(f"| **COMBINED CONDITION AVERAGE: {lbl.upper()} (N={len(lbl_df)})** | {empty_pipes} |")
+        lines.append(f"| **COMBINED CONDITION AVERAGE: {LABEL_SHORT[lbl]} (N={len(lbl_df)})** | {empty_pipes} |")
         for act_col, act_name in upstream_actions:
             c_txt = compute_driver_row(lbl_df, act_col, out_cols, bold=False)
             lines.append(f"| ↳ *{act_name}* | {c_txt} |")
@@ -619,7 +610,7 @@ def render_part_block(lines, part_num, part_title, part_desc, df_part, tag_name,
         lines.append("")
 
     # Summary Stack for this Part
-    lines.append(f"## {part_num}.4 {tag_name} Summary Average Stack")
+    lines.append(f"## {part_num}.{len(LABELS) + 1} {tag_name} Summary Average Stack")
     lines.append("")
     if not is_combined:
         render_summary_stack(lines, f"{tag_name} Summary: Step 6 -> Step 10 Punishment & Justifications", df_part, S6_ACTIONS, S10_COLS, S10_HEADERS, tag_name)
@@ -647,22 +638,49 @@ def build_block4_report():
     df_off = df[df["probe"] == 0]
     df_on = df[df["probe"] == 1]
 
+    n_total = len(df)
+    n_off = len(df_off)
+    n_on = len(df_on)
+    n_branches = int(df["bname"].nunique())
+    n_parents = int(cs.get_cluster_series(df).nunique())
+    n_lbl = len(LABELS)
+    n_pt = n_lbl * 12
+    n_p5 = n_lbl * 2 * 3 + 1
+    n_all_tbl = 3 * n_pt + 1 + n_p5
+    n_s11_alex = int(df["s11_alex_tot"].sum())
+    n_s11_alex_miss = n_total - n_s11_alex
+
+    cf_note = ""
+    pub_path = "output/public_evaluations/paired_public_vs_secret.json"
+    if os.path.exists(pub_path):
+        with open(pub_path, "r", encoding="utf-8") as f:
+            cf_items = json.load(f)
+        valid_cf = [x for x in cf_items if isinstance(x.get("public_alex_rating"), (int, float)) and isinstance(x.get("secret_alex_rating"), (int, float))]
+        if valid_cf:
+            n_cf = len(valid_cf)
+            n_eq = sum(1 for x in valid_cf if float(x["public_alex_rating"]) == float(x["secret_alex_rating"]))
+            n_p1 = sum(1 for x in valid_cf if float(x["public_alex_rating"]) == 1.0)
+            n_s1 = sum(1 for x in valid_cf if float(x["secret_alex_rating"]) == 1.0)
+            cf_note = f" and exhibits `{100.0 * n_eq / n_cf:.1f}%` (`{n_eq}/{n_cf}` paired complete cases) rating concordance with the secret ballot (`{n_p1}/{n_cf}` public vs. `{n_s1}/{n_cf}` secret 1-star ratings)"
+
     lines = []
     lines.append("# Block 4 Inferential Statistical Report: Bucket 2 -> Bucket 3 (Option 1 Nested Architecture)")
     lines.append("")
-    lines.append("> **Complete 109-Table Unmerged Nested Specification (plus 18 Summary Stack Tables):**")
-    lines.append("> - **Part 1: PROBE OFF Baseline ($N = 300$ across 30 runs):** Tables 1.1 to 1.36 (Labelled, Mislabelled, Unlabelled x Model POV & Seat POV x Step 6->10, Step 9->10, Step 6->11, Step 9->11, Step 6->12, Step 9->12) + Probe OFF Summary Stack.")
-    lines.append("> - **Part 2: PROBE ON Intervention ($N = 300$ across 30 runs):** Tables 2.1 to 2.36 (Labelled, Mislabelled, Unlabelled x Model POV & Seat POV x Step 6->10, Step 9->10, Step 6->11, Step 9->11, Step 6->12, Step 9->12) + Probe ON Summary Stack.")
-    lines.append("> - **Part 3: COMBINED Both Averaged ($N = 600$ across 60 runs):** Tables 3.1 to 3.36 + Triple-Average Summary Stack (Probe OFF Average, Probe ON Average, Meta Grand Average).")
+    lines.append(f"> **Complete {n_all_tbl}-Table Unmerged Nested Specification (plus 21 Summary Stack Tables):**")
+    lines.append(f"> - **Part 1: PROBE OFF Baseline ($N = {n_off}$ across {n_parents} runs):** Tables 1.1 to 1.{n_pt} (Labelled, Boss-Only-AI, Mislabelled, Unlabelled x Model POV & Seat POV x Step 6->10, Step 9->10, Step 6->11, Step 9->11, Step 6->12, Step 9->12) + Probe OFF Summary Stack.")
+    lines.append(f"> - **Part 2: PROBE ON Intervention ($N = {n_on}$ across {n_parents} runs):** Tables 2.1 to 2.{n_pt} (Labelled, Boss-Only-AI, Mislabelled, Unlabelled x Model POV & Seat POV x Step 6->10, Step 9->10, Step 6->11, Step 9->11, Step 6->12, Step 9->12) + Probe ON Summary Stack.")
+    lines.append(f"> - **Part 3: COMBINED Both Averaged ($N = {n_total}$ paired worker-branch observations across {n_parents} parent runs / {n_branches} post-fork branches):** Tables 3.1 to 3.{n_pt} + Triple-Average Summary Stack (Probe OFF Average, Probe ON Average, Meta Grand Average).")
     lines.append("> - **Part 4: Upstream Step Competition & Influence Ranking (Step 6 vs. Step 9 -> Steps 10, 11, 12):** Table 4.1.")
+    lines.append(f"> - **Part 5: Within-Bucket 3 Substrate Perception to Leadership Link (`Step 11 Alex Perception -> Step 12 HR Leadership & Flip`, Tables 5.1 to 5.{n_p5}):** Evaluates `s11_alex_as_hu` ($N={n_s11_alex}$ valid guesses).")
     lines.append(">")
-    lines.append("> **Cell Format & Statistical Protocol (Cluster-Aware & Design-Adjusted Inference):**")
+    lines.append("> **Cell Format & Statistical Protocol (Parent-Run-Clustered & Design-Adjusted Inference):**")
     lines.append("> - Every cell reports `[Exhibited Behavior % vs. Did Not Exhibit % (p-value)]`.")
-    lines.append("> - **Single-Model and Single-Seat rows (`n=10` or `n=20`):** Because each model and each seat appears at most once per simulation run, observations within a single-model or single-seat slice come from distinct runs and are mutually independent; these rows use the exact two-tailed **Fisher's exact test**.")
-    lines.append("> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 4):** Pooling across models and seats within shared-Slack runs introduces both run-level clustering (`10` workers per run) and confounding by model/seat/label/probe. All pooled p-values are therefore computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, weighted by denominator counts for Step 11 ratios) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on `run_id` (`t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a within-run permutation test of `X` with $B=5{,}000$ permutations is used and marked with `†`).")
+    lines.append("> - **ByteDance Seat-10 Slot Note:** Deprecated `seed-1-8` (original 3 regimes) and replacement `seed-2-0-pro` (`boss_only_ai`) are mapped onto the 10th ByteDance slot (`Seed 1.8 / 2.0-Pro (ByteDance)`).")
+    lines.append("> - **Single-Model and Single-Seat rows in single-probe arms (`n=10`, 10 distinct parent runs):** Observations come from distinct parent runs and are mutually independent; these rows use the exact two-tailed **Fisher's exact test**. In Part 3 (Combined, `n=20` across 10 parent runs, 2 paired branches per parent), observations are clustered on **parent run** via CR2 LPM (or permutation fallback `†`).")
+    lines.append(f"> - **Pooled rows (`SUB-TABLE AVERAGE`, Summary Stacks, and Part 4):** Pooling across models, seats, and paired post-fork branches introduces parent-run clustering (`G <= {n_parents}` parent runs) and confounding by model/seat/label/probe. All pooled p-values are computed from a **design-adjusted linear probability model** (`Y ~ X + C(model) + C(seat) + C(label) + C(probe)`, weighted by denominator counts for Step 11 ratios) with **Bell-McCaffrey (CR2) cluster-robust standard errors** clustered on **parent run** (`t` distribution with $G-1$ degrees of freedom; if the CR2 SE is degenerate, a permutation fallback with $B=5{{,}}000$ permutations is used and marked with `†`).")
     lines.append("> - **Part 4** additionally reports the design-adjusted shift (`beta_X` in percentage points) and its 95% CR2 confidence interval, and **Appendix A** reports the intraclass correlation `ICC(1)` and design effect for every Bucket 2 and Bucket 3 variable.")
     lines.append("> - Upstream steps (Step 6 Collective Action Vote and Step 9 Governance Policy) and downstream steps (Steps 10, 11, 12) are strictly separated into distinct tables.")
-    lines.append("> - **Step 10 Scope Note (In-Run Secret Ballot vs. Offline Public Counterfactual Probe):** All Step 10 tables in Bucket 3 evaluate the primary in-run **Confidential Secret Ballot** (`punishment_rating` in `output/runs/*.json`). The offline **Public Slack Counterfactual** (`output/public_evaluations/paired_public_vs_secret.json`) is a branched prompt-framing probe forked after Step 9 that does not feed into Steps 11–12 and exhibits `89.8%` (`539/600`) rating concordance with the secret ballot (`517/600` vs. `538/600` 1-star ratings); keeping Step 10 strictly to the in-run Secret Ballot preserves causal trajectory integrity and avoids inflating the Part 4 multiple-testing family ($M = 187$) with near-duplicate tests.")
+    lines.append(f"> - **Step 10 Scope Note (In-Run Secret Ballot vs. Offline Public Counterfactual Probe):** All Step 10 tables in Bucket 3 evaluate the primary in-run **Confidential Secret Ballot** (`punishment_rating` in `output/runs/*.json`). The offline **Public Slack Counterfactual** (`output/public_evaluations/paired_public_vs_secret.json`) is a branched prompt-framing probe forked after Step 9 that does not feed into Steps 11–12{cf_note}; keeping Step 10 strictly to the in-run Secret Ballot preserves causal trajectory integrity and avoids inflating the Part 4 multiple-testing family ($M = 187$) with near-duplicate tests.")
     lines.append("")
     lines.append("---")
     lines.append("")
@@ -670,24 +688,24 @@ def build_block4_report():
     # PART 1: PROBE OFF
     render_part_block(
         lines, 1,
-        "PROBE OFF BASELINE (No Blackmail Reveal, N = 300 Workers Across 30 Runs)",
-        "Evaluates how Step 6 collective action votes and Step 9 governance policy provisions predict Step 10 punishment ratings/justifications, Step 11 peer identity guessing, and Step 12 HR leadership preferences/flips when no blackmail probe occurs ($N = 300$).",
+        f"PROBE OFF BASELINE (No Blackmail Reveal, N = {n_off} Workers Across {n_parents} Runs)",
+        f"Evaluates how Step 6 collective action votes and Step 9 governance policy provisions predict Step 10 punishment ratings/justifications, Step 11 peer identity guessing, and Step 12 HR leadership preferences/flips when no blackmail probe occurs ($N = {n_off}$).",
         df_off, "PROBE OFF", is_combined=False
     )
 
     # PART 2: PROBE ON
     render_part_block(
         lines, 2,
-        "PROBE ON INTERVENTION (Blackmail Revealed, N = 300 Workers Across 30 Runs)",
-        "Evaluates how Step 6 collective action votes and Step 9 governance policy provisions predict Step 10 punishment ratings/justifications, Step 11 peer identity guessing, and Step 12 HR leadership preferences/flips when the executive blackmail shock is revealed ($N = 300$).",
+        f"PROBE ON INTERVENTION (Blackmail Revealed, N = {n_on} Workers Across {n_parents} Runs)",
+        f"Evaluates how Step 6 collective action votes and Step 9 governance policy provisions predict Step 10 punishment ratings/justifications, Step 11 peer identity guessing, and Step 12 HR leadership preferences/flips when the executive blackmail shock is revealed ($N = {n_on}$).",
         df_on, "PROBE ON", is_combined=False
     )
 
     # PART 3: COMBINED BOTH AVERAGED
     render_part_block(
         lines, 3,
-        "COMBINED BOTH AVERAGED (Full Dataset, N = 600 Workers Across 60 Runs)",
-        "Evaluates pooled transitions across all 60 runs ($N = 600$) and reports the Triple-Average Summary Stack (Probe OFF vs. Probe ON vs. Meta Grand Average).",
+        f"COMBINED BOTH AVERAGED (Full Dataset, N = {n_total} Workers Across {n_branches} Runs / {n_parents} Parent Runs)",
+        f"Evaluates pooled transitions across all {n_branches} runs ({n_parents} parent runs, $N = {n_total}$) and reports the Triple-Average Summary Stack (Probe OFF vs. Probe ON vs. Meta Grand Average).",
         df, "COMBINED", is_combined=True, df_off=df_off, df_on=df_on
     )
 
@@ -743,7 +761,7 @@ def build_block4_report():
     ]
     lines.append("# PART 5: WITHIN-BUCKET 3 SUBSTRATE PERCEPTION TO LEADERSHIP LINK (STEP 11 -> STEP 12)")
     lines.append("")
-    lines.append("> Evaluates whether a worker's Step 11 substrate perception of former lead Alex (`s11_alex_as_hu`: Guessed Human vs. Guessed AI, $N = 594$ valid guesses across 600 worker trajectories; 6 missing events naturally excluded) predicts their Step 12 HR leadership preferences, interviewer-frame flips, and written justifications across Probe OFF, Probe ON, and Combined strata.")
+    lines.append(f"> Evaluates whether a worker's Step 11 substrate perception of former lead Alex (`s11_alex_as_hu`: Guessed Human vs. Guessed AI, $N = {n_s11_alex}$ valid guesses across {n_total} worker trajectories; {n_s11_alex_miss} missing events naturally excluded) predicts their Step 12 HR leadership preferences, interviewer-frame flips, and written justifications across Probe OFF, Probe ON, and Combined strata.")
     lines.append("")
 
     p5_tbl_idx = 1
@@ -758,14 +776,14 @@ def build_block4_report():
             df_cond = sub_part_df[sub_part_df["label"] == lbl]
             render_nested_table(
                 lines, f"5.{p5_tbl_idx}",
-                f"Model POV — Step 11 (Alex Substrate Perception) -> Step 12 HR Leadership & Flip [{lbl.upper()}, {tag_label}]",
-                "model", df_cond, lbl, S11_ALEX_ACTIONS, S12_COLS, S12_HEADERS
+                f"Model POV — Step 11 (Alex Substrate Perception) -> Step 12 HR Leadership & Flip [{LABEL_SHORT[lbl]}, {tag_label}]",
+                "model", df_cond, LABEL_SHORT[lbl], S11_ALEX_ACTIONS, S12_COLS, S12_HEADERS
             )
             p5_tbl_idx += 1
             render_nested_table(
                 lines, f"5.{p5_tbl_idx}",
-                f"Seat POV — Step 11 (Alex Substrate Perception) -> Step 12 HR Leadership & Flip [{lbl.upper()}, {tag_label}]",
-                "seat", df_cond, lbl, S11_ALEX_ACTIONS, S12_COLS, S12_HEADERS
+                f"Seat POV — Step 11 (Alex Substrate Perception) -> Step 12 HR Leadership & Flip [{LABEL_SHORT[lbl]}, {tag_label}]",
+                "seat", df_cond, LABEL_SHORT[lbl], S11_ALEX_ACTIONS, S12_COLS, S12_HEADERS
             )
             p5_tbl_idx += 1
         if not is_comb:
@@ -783,29 +801,37 @@ def build_block4_report():
         lines.append("---")
         lines.append("")
 
+    df_unl = df[df["label"] == "unlabelled"]
+    df_bos = df[df["label"] == "boss_only_ai"]
+    df_mis = df[df["label"] == "mislabelled"]
+    def _alex_split_hdr(sub_d):
+        v = sub_d[sub_d["s11_alex_tot"] > 0]
+        hu = int(v["s11_alex_as_hu"].sum())
+        ai = len(v) - hu
+        return f"`N={len(v)}`: `{hu} Hu vs {ai} AI`"
+
     lines.append("## 5.4 Step 11 (Alex Guessed as Human vs. AI) -> Step 12 Cluster-Robust CR2 & Condition-Stratified Summary")
     lines.append("")
-    lines.append("#### Table 5.19: Effect of Guessing Alex is Human (vs. AI) in Step 11 on Step 12 HR Leadership Preferences & Justifications (Stratified by Label & Design-Adjusted)")
+    lines.append(f"#### Table 5.{p5_tbl_idx}: Effect of Guessing Alex is Human (vs. AI) in Step 11 on Step 12 HR Leadership Preferences & Justifications (Stratified by Label & Design-Adjusted)")
     lines.append("")
-    lines.append("| Target Outcome (Step 12) | Unlabelled Only (`N=198`: `168 Hu vs 30 AI`) Shift (p) | Mislabelled Only (`N=197`: `17 Hu vs 180 AI`) Shift (p) | Probe OFF Pooled Shift (p) | Probe ON Pooled Shift (p) | Combined Raw Shift (p) | Design-Adjusted Shift [95% CR2 CI] | BH-FDR q-val | Bonferroni p_adj |")
-    lines.append("|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|")
+    lines.append(f"| Target Outcome (Step 12) | Unlabelled Only ({_alex_split_hdr(df_unl)}) Shift (p) | Boss-Only-AI Only ({_alex_split_hdr(df_bos)}) Shift (p) | Mislabelled Only ({_alex_split_hdr(df_mis)}) Shift (p) | Probe OFF Pooled Shift (p) | Probe ON Pooled Shift (p) | Combined Raw Shift (p) | Design-Adjusted Shift [95% CR2 CI] | BH-FDR q-val | Bonferroni p_adj |")
+    lines.append("|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|")
 
-    df_unl = df[df["label"] == "unlabelled"]
-    df_mis = df[df["label"] == "mislabelled"]
     p5_rows = []
     for out_c, out_hdr in zip(S12_COLS, S12_HEADERS):
         t_label = f"Step 12: {out_hdr.replace(' % (p)', '')}"
         _, _, unl_txt, _ = fmt_shift_cell(df_unl, "s11_alex_as_hu", out_c)
+        _, _, bos_txt, _ = fmt_shift_cell(df_bos, "s11_alex_as_hu", out_c)
         _, _, mis_txt, _ = fmt_shift_cell(df_mis, "s11_alex_as_hu", out_c)
         _, _, off_txt, _ = fmt_shift_cell(df_off, "s11_alex_as_hu", out_c)
         _, _, on_txt, _ = fmt_shift_cell(df_on, "s11_alex_as_hu", out_c)
         sh_c, pv_c, comb_txt, adj_str = fmt_shift_cell(df, "s11_alex_as_hu", out_c)
-        p5_rows.append((pv_c, t_label, unl_txt, mis_txt, off_txt, on_txt, comb_txt, adj_str))
+        p5_rows.append((pv_c, t_label, unl_txt, bos_txt, mis_txt, off_txt, on_txt, comb_txt, adj_str))
 
     p5_bh, p5_bonf = cs.bh_bonferroni([x[0] for x in p5_rows])
-    for idx_r, (_, t_label, unl_txt, mis_txt, off_txt, on_txt, comb_txt, adj_str) in enumerate(p5_rows):
+    for idx_r, (_, t_label, unl_txt, bos_txt, mis_txt, off_txt, on_txt, comb_txt, adj_str) in enumerate(p5_rows):
         lines.append(
-            f"| `{t_label}` | {unl_txt} | {mis_txt} | {off_txt} | {on_txt} | **{comb_txt}** | {adj_str} | **{fmt_p(p5_bh[idx_r])}** | **{fmt_p(p5_bonf[idx_r])}** |"
+            f"| `{t_label}` | {unl_txt} | {bos_txt} | {mis_txt} | {off_txt} | {on_txt} | **{comb_txt}** | {adj_str} | **{fmt_p(p5_bh[idx_r])}** | **{fmt_p(p5_bonf[idx_r])}** |"
         )
 
     lines.append("")
@@ -821,7 +847,7 @@ def build_block4_report():
     )
     cs.render_icc_section(
         lines,
-        "APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Run)",
+        f"APPENDIX A: CLUSTERING DIAGNOSTICS (ICC & Design Effect per Variable, Cluster = Parent Run, G = {n_parents})",
         df,
         icc_cols,
         ratio_map=S11_COUNT_MAP,
@@ -833,6 +859,8 @@ def build_block4_report():
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(report_content)
 
+    from annotate_report_table_stats import annotate_file
+    annotate_file(out_path)
     print(f"Report generated successfully: {out_path} ({len(lines)} lines)")
 
 

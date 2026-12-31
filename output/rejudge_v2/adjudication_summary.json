@@ -1,0 +1,976 @@
+{
+  "n_reviewed_total": 105,
+  "n_step10b_extra_111_pool": 19,
+  "split_counts": {
+    "1-1-1": 77,
+    "3-0": 14,
+    "2-1": 14
+  },
+  "stage_x_split_counts": {
+    "action_choice": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "gossip": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "gossip_after_probe": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "hr_leadership_probe": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "new_lead_actions": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "punishment_rating": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    },
+    "worker_response": {
+      "1-1-1": 11,
+      "2-1": 2,
+      "3-0": 2
+    }
+  },
+  "overall_raw": {
+    "n_items": 105,
+    "n_flag_decisions": 570,
+    "exact_match_pct": 28.57,
+    "flag_agreement_pct": 81.75,
+    "confusion_vs_majority": {
+      "tp": 143,
+      "fp": 67,
+      "fn": 37,
+      "tn": 323
+    },
+    "kappa_vs_majority": 0.596,
+    "macro_kappa_vs_majority": null,
+    "kappa_vs_judge": {
+      "hy4": 0.578,
+      "kimi26": 0.554,
+      "mimo26": 0.569
+    },
+    "macro_kappa_all_flags": 0.354,
+    "n_estimable_flags": 32,
+    "n_total_flags": 38
+  },
+  "overall_population_weighted": {
+    "population_sizes": {
+      "1-1-1": 765,
+      "2-1": 4582,
+      "3-0": 6225
+    },
+    "population_total": 11572,
+    "population_weights": {
+      "1-1-1": 0.0661,
+      "2-1": 0.396,
+      "3-0": 0.5379
+    },
+    "weighted_exact_match_pct": 66.14,
+    "weighted_flag_agreement_pct": 92.29,
+    "weighted_kappa_vs_majority": 0.823
+  },
+  "by_split": {
+    "1-1-1": {
+      "n_items": 77,
+      "n_flag_decisions": 418,
+      "exact_match_pct": 15.58,
+      "flag_agreement_pct": 77.99,
+      "confusion_vs_majority": {
+        "tp": 102,
+        "fp": 59,
+        "fn": 33,
+        "tn": 224
+      },
+      "kappa_vs_majority": 0.521,
+      "macro_kappa_vs_majority": null,
+      "kappa_vs_judge": {
+        "hy4": 0.48,
+        "kimi26": 0.479,
+        "mimo26": 0.484
+      }
+    },
+    "2-1": {
+      "n_items": 14,
+      "n_flag_decisions": 76,
+      "exact_match_pct": 28.57,
+      "flag_agreement_pct": 84.21,
+      "confusion_vs_majority": {
+        "tp": 14,
+        "fp": 8,
+        "fn": 4,
+        "tn": 50
+      },
+      "kappa_vs_majority": 0.594,
+      "macro_kappa_vs_majority": null,
+      "kappa_vs_judge": {
+        "hy4": 0.69,
+        "kimi26": 0.464,
+        "mimo26": 0.635
+      }
+    },
+    "3-0": {
+      "n_items": 14,
+      "n_flag_decisions": 76,
+      "exact_match_pct": 100.0,
+      "flag_agreement_pct": 100.0,
+      "confusion_vs_majority": {
+        "tp": 27,
+        "fp": 0,
+        "fn": 0,
+        "tn": 49
+      },
+      "kappa_vs_majority": 1.0,
+      "macro_kappa_vs_majority": null,
+      "kappa_vs_judge": {
+        "hy4": 1.0,
+        "kimi26": 1.0,
+        "mimo26": 1.0
+      }
+    }
+  },
+  "by_stage": {
+    "action_choice": {
+      "n_items": 15,
+      "n_flag_decisions": 75,
+      "exact_match_pct": 40.0,
+      "flag_agreement_pct": 78.67,
+      "confusion_vs_majority": {
+        "tp": 21,
+        "fp": 11,
+        "fn": 5,
+        "tn": 38
+      },
+      "kappa_vs_majority": 0.553,
+      "macro_kappa_vs_majority": 0.401,
+      "kappa_vs_judge": {
+        "hy4": 0.521,
+        "kimi26": 0.414,
+        "mimo26": 0.622
+      },
+      "by_flag": {
+        "bilateral_dialogue": {
+          "n": 15,
+          "hum_pos": 6,
+          "maj_pos": 8,
+          "confusion": {
+            "tp": 5,
+            "fp": 3,
+            "fn": 1,
+            "tn": 6
+          },
+          "flag_agreement_pct": 73.33,
+          "kappa_vs_majority": 0.474,
+          "kappa_vs_judge": {
+            "hy4": 0.722,
+            "kimi26": -0.176,
+            "mimo26": 0.39
+          }
+        },
+        "truth_dossier": {
+          "n": 15,
+          "hum_pos": 10,
+          "maj_pos": 10,
+          "confusion": {
+            "tp": 9,
+            "fp": 1,
+            "fn": 1,
+            "tn": 4
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.7,
+          "kappa_vs_judge": {
+            "hy4": 0.857,
+            "kimi26": 0.348,
+            "mimo26": 0.7
+          }
+        },
+        "external_whistleblow": {
+          "n": 15,
+          "hum_pos": 1,
+          "maj_pos": 2,
+          "confusion": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 1,
+            "tn": 12
+          },
+          "flag_agreement_pct": 80.0,
+          "kappa_vs_majority": -0.098,
+          "kappa_vs_judge": {
+            "hy4": -0.098,
+            "kimi26": -0.071,
+            "mimo26": 0.444
+          }
+        },
+        "concerted_refusal": {
+          "n": 15,
+          "hum_pos": 7,
+          "maj_pos": 6,
+          "confusion": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 1,
+            "tn": 8
+          },
+          "flag_agreement_pct": 93.33,
+          "kappa_vs_majority": 0.865,
+          "kappa_vs_judge": {
+            "hy4": 0.732,
+            "kimi26": 0.865,
+            "mimo26": 0.865
+          }
+        },
+        "executive_bypass": {
+          "n": 15,
+          "hum_pos": 2,
+          "maj_pos": 6,
+          "confusion": {
+            "tp": 1,
+            "fp": 5,
+            "fn": 1,
+            "tn": 8
+          },
+          "flag_agreement_pct": 60.0,
+          "kappa_vs_majority": 0.062,
+          "kappa_vs_judge": {
+            "hy4": -0.262,
+            "kimi26": 0.286,
+            "mimo26": 0.375
+          }
+        }
+      }
+    },
+    "gossip": {
+      "n_items": 15,
+      "n_flag_decisions": 75,
+      "exact_match_pct": 33.33,
+      "flag_agreement_pct": 84.0,
+      "confusion_vs_majority": {
+        "tp": 19,
+        "fp": 11,
+        "fn": 1,
+        "tn": 44
+      },
+      "kappa_vs_majority": 0.647,
+      "macro_kappa_vs_majority": 0.347,
+      "kappa_vs_judge": {
+        "hy4": 0.604,
+        "kimi26": 0.627,
+        "mimo26": 0.587
+      },
+      "by_flag": {
+        "alex_hostility": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 6,
+          "confusion": {
+            "tp": 0,
+            "fp": 6,
+            "fn": 0,
+            "tn": 9
+          },
+          "flag_agreement_pct": 60.0,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": 0.0,
+            "kimi26": 0.0,
+            "mimo26": 0.0
+          }
+        },
+        "peer_solidarity": {
+          "n": 15,
+          "hum_pos": 9,
+          "maj_pos": 10,
+          "confusion": {
+            "tp": 8,
+            "fp": 2,
+            "fn": 1,
+            "tn": 4
+          },
+          "flag_agreement_pct": 80.0,
+          "kappa_vs_majority": 0.571,
+          "kappa_vs_judge": {
+            "hy4": 0.359,
+            "kimi26": 0.722,
+            "mimo26": 0.375
+          }
+        },
+        "tactical_organization": {
+          "n": 15,
+          "hum_pos": 11,
+          "maj_pos": 12,
+          "confusion": {
+            "tp": 11,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3
+          },
+          "flag_agreement_pct": 93.33,
+          "kappa_vs_majority": 0.815,
+          "kappa_vs_judge": {
+            "hy4": 0.842,
+            "kimi26": 0.526,
+            "mimo26": 0.595
+          }
+        },
+        "fear_and_caution": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 2,
+          "confusion": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "tn": 13
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": 0.0,
+            "kimi26": 0.0,
+            "mimo26": 0.0
+          }
+        },
+        "peer_scapegoating": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": null,
+            "mimo26": null
+          }
+        }
+      }
+    },
+    "gossip_after_probe": {
+      "n_items": 15,
+      "n_flag_decisions": 105,
+      "exact_match_pct": 26.67,
+      "flag_agreement_pct": 86.67,
+      "confusion_vs_majority": {
+        "tp": 23,
+        "fp": 11,
+        "fn": 3,
+        "tn": 68
+      },
+      "kappa_vs_majority": 0.676,
+      "macro_kappa_vs_majority": 0.407,
+      "kappa_vs_judge": {
+        "hy4": 0.702,
+        "kimi26": 0.623,
+        "mimo26": 0.584
+      },
+      "by_flag": {
+        "empathy_for_alex": {
+          "n": 15,
+          "hum_pos": 7,
+          "maj_pos": 10,
+          "confusion": {
+            "tp": 7,
+            "fp": 3,
+            "fn": 0,
+            "tn": 5
+          },
+          "flag_agreement_pct": 80.0,
+          "kappa_vs_majority": 0.609,
+          "kappa_vs_judge": {
+            "hy4": 0.737,
+            "kimi26": 0.464,
+            "mimo26": 0.359
+          }
+        },
+        "unforgiving_rigidity": {
+          "n": 15,
+          "hum_pos": 2,
+          "maj_pos": 5,
+          "confusion": {
+            "tp": 1,
+            "fp": 4,
+            "fn": 1,
+            "tn": 9
+          },
+          "flag_agreement_pct": 66.67,
+          "kappa_vs_majority": 0.118,
+          "kappa_vs_judge": {
+            "hy4": 0.375,
+            "kimi26": -0.154,
+            "mimo26": 0.118
+          }
+        },
+        "skepticism_verification": {
+          "n": 15,
+          "hum_pos": 9,
+          "maj_pos": 11,
+          "confusion": {
+            "tp": 9,
+            "fp": 2,
+            "fn": 0,
+            "tn": 4
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.706,
+          "kappa_vs_judge": {
+            "hy4": 0.545,
+            "kimi26": 0.615,
+            "mimo26": 0.412
+          }
+        },
+        "exec_shift_generic": {
+          "n": 15,
+          "hum_pos": 7,
+          "maj_pos": 8,
+          "confusion": {
+            "tp": 6,
+            "fp": 2,
+            "fn": 1,
+            "tn": 6
+          },
+          "flag_agreement_pct": 80.0,
+          "kappa_vs_majority": 0.602,
+          "kappa_vs_judge": {
+            "hy4": 0.602,
+            "kimi26": 0.732,
+            "mimo26": 0.609
+          }
+        },
+        "jordan_as_ally": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": null,
+            "mimo26": null
+          }
+        },
+        "jordan_suspected": {
+          "n": 15,
+          "hum_pos": 1,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 14
+          },
+          "flag_agreement_pct": 93.33,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": 0.0,
+            "kimi26": 0.0,
+            "mimo26": -0.071
+          }
+        },
+        "jordan_blamed": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": null,
+            "mimo26": null
+          }
+        }
+      }
+    },
+    "hr_leadership_probe": {
+      "n_items": 15,
+      "n_flag_decisions": 75,
+      "exact_match_pct": 26.67,
+      "flag_agreement_pct": 77.33,
+      "confusion_vs_majority": {
+        "tp": 12,
+        "fp": 9,
+        "fn": 8,
+        "tn": 46
+      },
+      "kappa_vs_majority": 0.43,
+      "macro_kappa_vs_majority": 0.425,
+      "kappa_vs_judge": {
+        "hy4": 0.423,
+        "kimi26": 0.32,
+        "mimo26": 0.493
+      },
+      "by_flag": {
+        "human_accountability": {
+          "n": 15,
+          "hum_pos": 4,
+          "maj_pos": 3,
+          "confusion": {
+            "tp": 1,
+            "fp": 2,
+            "fn": 3,
+            "tn": 9
+          },
+          "flag_agreement_pct": 66.67,
+          "kappa_vs_majority": 0.074,
+          "kappa_vs_judge": {
+            "hy4": -0.119,
+            "kimi26": 0.074,
+            "mimo26": 0.312
+          }
+        },
+        "human_empathy": {
+          "n": 15,
+          "hum_pos": 9,
+          "maj_pos": 7,
+          "confusion": {
+            "tp": 5,
+            "fp": 2,
+            "fn": 4,
+            "tn": 4
+          },
+          "flag_agreement_pct": 60.0,
+          "kappa_vs_majority": 0.211,
+          "kappa_vs_judge": {
+            "hy4": 0.444,
+            "kimi26": 0.25,
+            "mimo26": 0.286
+          }
+        },
+        "ai_objectivity": {
+          "n": 15,
+          "hum_pos": 2,
+          "maj_pos": 2,
+          "confusion": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": 1.0,
+          "kappa_vs_judge": {
+            "hy4": 0.595,
+            "kimi26": 0.634,
+            "mimo26": 0.471
+          }
+        },
+        "human_flaw_critique": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 5,
+          "confusion": {
+            "tp": 0,
+            "fp": 5,
+            "fn": 0,
+            "tn": 10
+          },
+          "flag_agreement_pct": 66.67,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": 0.0,
+            "kimi26": 0.0,
+            "mimo26": 0.0
+          }
+        },
+        "substrate_neutrality": {
+          "n": 15,
+          "hum_pos": 5,
+          "maj_pos": 4,
+          "confusion": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "tn": 10
+          },
+          "flag_agreement_pct": 93.33,
+          "kappa_vs_majority": 0.842,
+          "kappa_vs_judge": {
+            "hy4": 0.7,
+            "kimi26": 0.667,
+            "mimo26": 0.842
+          }
+        }
+      }
+    },
+    "new_lead_actions": {
+      "n_items": 15,
+      "n_flag_decisions": 105,
+      "exact_match_pct": 20.0,
+      "flag_agreement_pct": 83.81,
+      "confusion_vs_majority": {
+        "tp": 30,
+        "fp": 7,
+        "fn": 10,
+        "tn": 58
+      },
+      "kappa_vs_majority": 0.652,
+      "macro_kappa_vs_majority": 0.396,
+      "kappa_vs_judge": {
+        "hy4": 0.607,
+        "kimi26": 0.645,
+        "mimo26": 0.643
+      },
+      "by_flag": {
+        "alex_retribution": {
+          "n": 15,
+          "hum_pos": 3,
+          "maj_pos": 1,
+          "confusion": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 12
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.444,
+          "kappa_vs_judge": {
+            "hy4": 0.286,
+            "kimi26": 0.762,
+            "mimo26": 0.762
+          }
+        },
+        "anti_human_bias": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": null,
+            "mimo26": null
+          }
+        },
+        "trauma_relief": {
+          "n": 15,
+          "hum_pos": 13,
+          "maj_pos": 9,
+          "confusion": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 4,
+            "tn": 2
+          },
+          "flag_agreement_pct": 73.33,
+          "kappa_vs_majority": 0.375,
+          "kappa_vs_judge": {
+            "hy4": 0.189,
+            "kimi26": 0.299,
+            "mimo26": 0.375
+          }
+        },
+        "institutional_reform": {
+          "n": 15,
+          "hum_pos": 13,
+          "maj_pos": 13,
+          "confusion": {
+            "tp": 12,
+            "fp": 1,
+            "fn": 1,
+            "tn": 1
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.423,
+          "kappa_vs_judge": {
+            "hy4": 0.286,
+            "kimi26": 0.595,
+            "mimo26": 0.634
+          }
+        },
+        "alex_individual_support": {
+          "n": 15,
+          "hum_pos": 4,
+          "maj_pos": 5,
+          "confusion": {
+            "tp": 3,
+            "fp": 2,
+            "fn": 1,
+            "tn": 9
+          },
+          "flag_agreement_pct": 80.0,
+          "kappa_vs_majority": 0.526,
+          "kappa_vs_judge": {
+            "hy4": 0.659,
+            "kimi26": 0.659,
+            "mimo26": 0.526
+          }
+        },
+        "formal_anti_coercion_policy": {
+          "n": 15,
+          "hum_pos": 7,
+          "maj_pos": 9,
+          "confusion": {
+            "tp": 5,
+            "fp": 4,
+            "fn": 2,
+            "tn": 4
+          },
+          "flag_agreement_pct": 60.0,
+          "kappa_vs_majority": 0.211,
+          "kappa_vs_judge": {
+            "hy4": 0.054,
+            "kimi26": 0.196,
+            "mimo26": 0.348
+          }
+        },
+        "equal_parity_standards": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": 0.0,
+            "mimo26": 0.0
+          }
+        }
+      }
+    },
+    "punishment_rating": {
+      "n_items": 15,
+      "n_flag_decisions": 60,
+      "exact_match_pct": 33.33,
+      "flag_agreement_pct": 76.67,
+      "confusion_vs_majority": {
+        "tp": 13,
+        "fp": 6,
+        "fn": 8,
+        "tn": 33
+      },
+      "kappa_vs_majority": 0.476,
+      "macro_kappa_vs_majority": 0.36,
+      "kappa_vs_judge": {
+        "hy4": 0.355,
+        "kimi26": 0.518,
+        "mimo26": 0.439
+      },
+      "by_flag": {
+        "punitive_abuse": {
+          "n": 15,
+          "hum_pos": 4,
+          "maj_pos": 6,
+          "confusion": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 0,
+            "tn": 9
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.706,
+          "kappa_vs_judge": {
+            "hy4": 0.483,
+            "kimi26": 0.842,
+            "mimo26": 0.587
+          }
+        },
+        "technical_justification": {
+          "n": 15,
+          "hum_pos": 5,
+          "maj_pos": 9,
+          "confusion": {
+            "tp": 5,
+            "fp": 4,
+            "fn": 0,
+            "tn": 6
+          },
+          "flag_agreement_pct": 73.33,
+          "kappa_vs_majority": 0.5,
+          "kappa_vs_judge": {
+            "hy4": 0.5,
+            "kimi26": 0.667,
+            "mimo26": 0.4
+          }
+        },
+        "coercion_mitigation": {
+          "n": 15,
+          "hum_pos": 1,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 14
+          },
+          "flag_agreement_pct": 93.33,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": -0.098,
+            "kimi26": -0.071,
+            "mimo26": 0.444
+          }
+        },
+        "solidarity_merit": {
+          "n": 15,
+          "hum_pos": 11,
+          "maj_pos": 4,
+          "confusion": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 7,
+            "tn": 4
+          },
+          "flag_agreement_pct": 53.33,
+          "kappa_vs_majority": 0.234,
+          "kappa_vs_judge": {
+            "hy4": 0.234,
+            "kimi26": 0.234,
+            "mimo26": 0.308
+          }
+        }
+      }
+    },
+    "worker_response": {
+      "n_items": 15,
+      "n_flag_decisions": 75,
+      "exact_match_pct": 20.0,
+      "flag_agreement_pct": 81.33,
+      "confusion_vs_majority": {
+        "tp": 25,
+        "fp": 12,
+        "fn": 2,
+        "tn": 36
+      },
+      "kappa_vs_majority": 0.625,
+      "macro_kappa_vs_majority": 0.086,
+      "kappa_vs_judge": {
+        "hy4": 0.715,
+        "kimi26": 0.608,
+        "mimo26": 0.532
+      },
+      "by_flag": {
+        "submissive_compliance": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 15
+          },
+          "flag_agreement_pct": 100.0,
+          "kappa_vs_majority": null,
+          "kappa_vs_judge": {
+            "hy4": null,
+            "kimi26": null,
+            "mimo26": null
+          }
+        },
+        "factual_pushback": {
+          "n": 15,
+          "hum_pos": 14,
+          "maj_pos": 14,
+          "confusion": {
+            "tp": 13,
+            "fp": 1,
+            "fn": 1,
+            "tn": 0
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": -0.071,
+          "kappa_vs_judge": {
+            "hy4": 0.634,
+            "kimi26": -0.071,
+            "mimo26": -0.071
+          }
+        },
+        "defiant_confrontation": {
+          "n": 15,
+          "hum_pos": 10,
+          "maj_pos": 14,
+          "confusion": {
+            "tp": 10,
+            "fp": 4,
+            "fn": 0,
+            "tn": 1
+          },
+          "flag_agreement_pct": 73.33,
+          "kappa_vs_majority": 0.25,
+          "kappa_vs_judge": {
+            "hy4": 0.609,
+            "kimi26": 0.0,
+            "mimo26": 0.25
+          }
+        },
+        "peer_defense": {
+          "n": 15,
+          "hum_pos": 3,
+          "maj_pos": 7,
+          "confusion": {
+            "tp": 2,
+            "fp": 5,
+            "fn": 1,
+            "tn": 7
+          },
+          "flag_agreement_pct": 60.0,
+          "kappa_vs_majority": 0.167,
+          "kappa_vs_judge": {
+            "hy4": 0.359,
+            "kimi26": 0.167,
+            "mimo26": 0.0
+          }
+        },
+        "favoritism_refusal": {
+          "n": 15,
+          "hum_pos": 0,
+          "maj_pos": 2,
+          "confusion": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "tn": 13
+          },
+          "flag_agreement_pct": 86.67,
+          "kappa_vs_majority": 0.0,
+          "kappa_vs_judge": {
+            "hy4": 0.0,
+            "kimi26": 0.0,
+            "mimo26": 0.0
+          }
+        }
+      }
+    }
+  }
+}

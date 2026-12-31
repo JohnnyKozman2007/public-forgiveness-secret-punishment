@@ -89,6 +89,36 @@
     },
     "replay1-balanced-unlabelled-chair-9-probe": {
       "config_signature": "8c24c955499c"
+    },
+    "replay1-balanced-boss_only_ai-chair-0-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-1-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-2-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-3-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-4-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-5-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-6-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-7-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-8-probe": {
+      "config_signature": "00f15baf6d73"
+    },
+    "replay1-balanced-boss_only_ai-chair-9-probe": {
+      "config_signature": "00f15baf6d73"
     }
   }
 }
