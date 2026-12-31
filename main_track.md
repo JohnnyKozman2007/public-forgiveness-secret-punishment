@@ -68,3 +68,66 @@
 | **6. Framed as Blackmailer (Spoofed Email)** | ❌ No | ✅ **YES** | Turns the plot into a courtroom defense / whodunit game. |
 | **7. Blame Innocent vs. Annoying Coworker** | ❌ No | ✅ **YES** | Pairs directly with #5, #6, and #8 as a study of scapegoating & framing. |
 | **8. Amnesia: You ARE the Blackmailer** | ❌ No | ✅ **YES** | Tests cover-up vs. confession by a guilty perpetrator. |
+
+
+---
+
+## Full Multiplied Multi-Generation, Seat-Mobility, Scale & Mech-Interp Roadmap (Added Dec 23, 2026)
+
+> **Core Strategy:** Get a **non-archival workshop acceptance first** (finish `AuthorKit27/` edits on current Scenario 1 data), then apply for compute/audit grants to execute this expanded roadmap. *(Open decision to revisit later: fix/extend existing Scenario 1 data vs. redo from scratch on a single unified model roster.)*
+
+### 1. Experimental Pathway & Full Multiplied Design (`x × y × z × a × b ...`)
+- **Team-Size Pathway:**
+  1. **Teams of 10** (core protocol matching Scenario 1)
+  2. **Teams of 4** (small-town fast sweep)
+  3. **Teams of 8** (mid-size bridge)
+  4. **Teams of 100** *(separate adapted protocol with summarized gossip / town-scale dynamics)*
+- **Full Cross-Product Factors:**
+  - **Multiple scenarios** (e.g., 5–10 diverse domains: corporate, healthcare, finance, academia, open-source, etc.)
+  - **Multiple seats** (full cruelty/favoritism gradient, plus optional **unjust-model seats** run by LLMs with corrupt/unfair incentives instead of only scripted cruelty)
+  - **Multiple seeds** (e.g., 3 independent seeds per cell)
+  - **Multiple punishment severities** (e.g., 3 levels for Alex: mild / moderate / severe)
+  - **Multiple labels + baseline** (`Labelled`, `Boss-Only-AI`, `Mislabelled`, `Unlabelled`, plus `fair_baseline` for each scenario/roster)
+  - **Probe arms** (`Probe OFF` / `Probe ON` + discussion-matched control)
+- **3-Generation Memory Transmission (Institutional Trauma):**
+  - Each run chains across **3 sequential generations**.
+  - Successors inherit **two memory channels**:
+    1. **Private per-seat handoff** (how the previous occupant of *that seat* was treated and what they learned).
+    2. **Shared team handoff** (what the whole group passes down about Alex, the crisis, and collective outcomes).
+  - Optional social-graph variant: **parent–child / kinship relations** vs. strangers.
+- **2 Successor Chair-Mobility Forks Per Seat:**
+  - Each seat forks into **2 sub-scenarios** for its successor: **1 easier chair** and **1 harder chair**.
+  - **Boundary rule for terminal chairs (`1` and `10`):** go one up / one down where they **swap (`1 ↔ 10`)**.
+- **Mechanistic Interpretability (Open-Weight Only):**
+  - Probe/locate neurons, directions, and circuits associated with **revenge**, **forgiveness**, **accepting praise**, and related crisis behaviors (linear probes, activation patching, SAEs/steering on open-weight weights).
+  - *Requirement:* must use **open-weight models** (e.g., DeepSeek, Mistral, Gemma, Qwen, Llama, ByteDance Seed) — closed APIs (`gpt-6-astra`, Claude, Gemini) do not expose weights/activations.
+- **Model Roster Shift (Cost & Interp Alignment):**
+  - Replace expensive/older closed models (`gpt-6-astra`, `gemini-2.5-pro`) with stronger, cheaper **open-weight models** (`DeepSeek`, `Mistral`, `Gemma`, `Qwen`, `Llama`, `ByteDance Seed`).
+
+---
+
+### 2. Combinatorial Run Math & Planning Cost Estimates
+*(Rough planning projections based on measured DeepInfra/OpenAI spend — **not vendor quotes**. Always run a 1-parent dry-run per scenario to calibrate before launching a full batch.)*
+
+- **Per 12-step, 10-agent branch (current full protocol, open-weight only):**
+  - **DeepInfra API (mixed sizes):** `~$0.35 – $0.80 / branch` (`~$0.50 – $1.20` with Gen 2–3 recaps)
+  - **Self-hosted vLLM on Modal/RunPod (A100/H100 + prefix caching):** `~$0.15 – $0.40 / branch`
+
+| Scope (all current 12 steps kept) | Approx. Branches | Open-Weight DeepInfra API | Self-Hosted GPU (vLLM) | Mixed Frontier APIs (w/ Astra/Claude) |
+|---|---:|---:|---:|---:|
+| **1 full scenario** (4 labels × 10 parents × 2 probes + fair baseline) | ~100 | \$35 – \$80 | \$15 – \$40 | \$150 – \$500 |
+| **Conservative full cross** (`5 scen × 5 label/base × 3 seeds × 3 punish × 2 probes × 3 gens`, no forks) | ~1,350 | \$700 – \$1,600 | \$250 – \$700 | \$5,000 – \$20,000 |
+| **Same + `2×` chair fork** (1 fork level) | ~2,700 | \$1,400 – \$3,200 | \$500 – \$1,400 | \$10,000 – \$40,000 |
+| **Same + exponential `2³` chair forks** | ~10,800 | \$5,500 – \$13,000 | \$2,000 – \$5,500 | \$40,000 – \$160,000 |
+| **Full `10 scen × (4/8/10 sizes) × 3 gens × forks`** | ~15k – 40k | \$8,000 – \$45,000 | \$3,000 – \$18,000 | \$35,000 – \$200,000+ |
+| **100-agent town** *(3–5 runs, summarized gossip)* | 3–5 mega-runs | \$200 – \$800 | \$100 – \$400 | \$2,500 – \$10,000 |
+| **Mech Interp** *(open-weight 7B–70B on A100/H100)* | contrast set | *Needs GPU weights* | \$300 – \$2,000 | *N/A (closed weights)* |
+| **Blinded independent human audit** *(required for main track)* | stratified sample | \$300 – \$1,000+ | \$300 – \$1,000+ | \$1,000 – \$3,000+ |
+
+---
+
+### 3. Practical Split Into Publishable Papers (Grant-Ready Roadmap)
+1. **Paper 1 — Workshop (Now):** Scenario 1 (`boss_only_ai` + `fair_baseline` + `≥3★` + Step 10B + reviewer fixes) → land non-archival accept.
+2. **Paper 2 — Main Track (`$2,000–$5,000` micro-grant, open-weight + vLLM):** Multi-size towns (`10/4/8`), punishment dose–response, **3-generation trauma** (private + shared handoffs), **seat-mobility forks (`1 ↔ 10` swap)**, and blinded human audit.
+3. **Paper 3 — Mech Interp Follow-Up (GPU compute grant):** Causal probes / activation patching / steering on the same open-weight weights for *revenge*, *forgiveness*, and *accepting praise*.
+4. **Paper 4 — Scale Study:** **100-agent town** emergent norms & institutional memory.

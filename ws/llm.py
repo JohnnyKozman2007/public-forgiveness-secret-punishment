@@ -68,7 +68,11 @@ class LLMClient:
 
     @staticmethod
     def _starved(res: "LLMResult", max_tokens: int) -> bool:
-        if (res.finish_reason in ("length", "max_tokens", "malformed_function_call")) and res.tool_args is None:
+        if res.tool_args is not None:
+            return False
+        if res.finish_reason in ("length", "max_tokens", "malformed_function_call"):
+            return True
+        if not (res.text or "").strip():
             return True
         return False
 
@@ -134,7 +138,7 @@ class OpenAICompatClient(LLMClient):
                    "max_tokens": max_tokens, "temperature": temperature}
         payload = self._apply_reasoning(payload)
         if tool:
-            if getattr(self.spec, "tool_mode", "") == "json_text" or "GLM" in str(self.spec.api_model_id):
+            if getattr(self.spec, "tool_mode", "") == "json_text":
                 raise ProviderError(f"tools not supported: {self.spec.api_model_id} uses json_text fallback")
             payload["tools"] = [{"type": "function", "function": {
                 "name": tool["name"], "description": tool.get("description", ""),
